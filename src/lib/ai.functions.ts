@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { generateResponse, GatewayError } from "@lovable.dev/ai-gateway";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { validateResume, type ResumeContent, type ResumeSection } from "@/lib/resume";
+import { selectResumeEntries } from "@/lib/resume-selection";
 
 const MODEL = "openai/gpt-6-astra" as const;
 
@@ -186,20 +187,22 @@ export const extractJob = createServerFn({ method: "POST" })
 // ---------- Resume generation ----------
 export const generateResume = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: { jobId: string }) => {
+  .inputValidator((d: { jobId: string; selectedEntryIds?: string[] }) => {
     if (typeof d?.jobId !== "string") throw new Error("Missing job");
+    if (d.selectedEntryIds !== undefined && (!Array.isArray(d.selectedEntryIds) || d.selectedEntryIds.some((id) => typeof id !== "string"))) throw new Error("Invalid career entry selection.");
     return d;
   })
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
-    const [{ data: job }, { data: entries }, { data: profile }, { data: last }] = await Promise.all([
+    const [{ data: job }, { data: allEntries }, { data: profile }, { data: last }] = await Promise.all([
       supabase.from("jobs").select("*").eq("id", data.jobId).single(),
       supabase.from("career_entries").select("*").order("sort_order"),
       supabase.from("profiles").select("*").maybeSingle(),
       supabase.from("resumes").select("version").eq("job_id", data.jobId).order("version", { ascending: false }).limit(1),
     ]);
     if (!job) throw new Error("Job not found");
-    if (!entries?.length) throw new Error("Add some career entries first.");
+    const entries = selectResumeEntries(allEntries ?? [], data.selectedEntryIds);
+    if (!entries.length) throw new Error("Select at least one career entry for this role.");
 
     const entryPayload = entries.map((e) => ({
       id: e.id,
