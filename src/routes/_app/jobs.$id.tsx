@@ -18,6 +18,7 @@ import { RESUME_TEMPLATES, resumeHeadline, type ResumeTemplate } from "@/lib/res
 import { filterResumeForEntries } from "@/lib/resume-selection";
 import { groupCareerEntries } from "@/lib/career-groups";
 import { Checkbox } from "@/components/ui/checkbox";
+import { JobDossier } from "@/components/job-dossier";
 
 export const Route = createFileRoute("/_app/jobs/$id")({
   head: () => ({
@@ -185,6 +186,8 @@ function JobDetail() {
             ))}
           </section>
         )}
+
+        {user && <JobDossier job={job} userId={user.id} onChange={(patch) => setJob((j) => (j ? { ...j, ...patch } : j))} />}
 
         <div className="grid gap-8 lg:-mx-24 lg:grid-cols-[1fr_2fr]">
           <section className="space-y-3">
