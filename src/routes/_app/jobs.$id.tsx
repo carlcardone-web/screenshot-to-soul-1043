@@ -20,6 +20,7 @@ import { groupCareerEntries } from "@/lib/career-groups";
 import { Checkbox } from "@/components/ui/checkbox";
 import { JobDossier } from "@/components/job-dossier";
 import { JobBreakdown } from "@/components/job-breakdown";
+import { JobFit } from "@/components/job-fit";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 export const Route = createFileRoute("/_app/jobs/$id")({
@@ -171,7 +172,8 @@ function JobDetail() {
             <TabsTrigger value="cover-letter">Cover letter</TabsTrigger>
             <TabsTrigger value="notes">Notes & contacts</TabsTrigger>
           </TabsList>
-          <TabsContent value="details" className="pt-6">
+          <TabsContent value="details" className="space-y-6 pt-6">
+            <JobFit job={job} entries={entries} />
             <JobBreakdown job={job} onChange={setJob} />
           </TabsContent>
           <TabsContent value="resume" className="space-y-6 pt-6">
