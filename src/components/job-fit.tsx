@@ -73,7 +73,7 @@ export function JobFit({ job, entries }: { job: Job; entries: Entry[] }) {
   );
 
   return (
-    <section aria-label="Fit analysis" className="space-y-5 rounded-xl border border-border p-5">
+    <section aria-label="Fit analysis" className={`space-y-5 rounded-xl border bg-background p-5 transition-colors ${busy ? "beam-border border-transparent" : "border-border"}`} aria-busy={busy}>
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h2 className="text-lg font-medium">Fit analysis</h2>
