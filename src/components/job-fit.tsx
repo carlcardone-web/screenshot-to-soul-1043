@@ -89,18 +89,34 @@ export function JobFit({ job, entries }: { job: Job; entries: Entry[] }) {
         <>
           <div className="space-y-3">
             <h3 className="text-sm font-medium uppercase tracking-wide text-muted-foreground">Requirements check</h3>
-            {[count("must"), count("nice")].filter(Boolean).map((c) => <p key={c} className="text-sm">{c}</p>)}
-            <ul className="space-y-2">
-              {content.requirements.map((r, i) => (
-                <li key={i} className="text-sm">
-                  <span className={`mr-2 inline-block rounded border px-1.5 text-xs ${STATUS[r.status].cls}`}>{STATUS[r.status].label}</span>
-                  <span>{r.requirement}</span>{r.kind === "nice" && <span className="text-muted-foreground"> (nice-to-have)</span>}
-                  {r.source_entry_ids.length > 0 && sources(r.source_entry_ids)}
-                  {r.note && <p className="mt-0.5 text-muted-foreground">{r.note}</p>}
-                  {r.status === "not_found" && <Link to="/career" className="ml-2 text-xs">Add career entry</Link>}
-                </li>
-              ))}
-            </ul>
+            {[count("must"), count("nice")].filter(Boolean).map((c) => <p key={c} className="text-sm text-muted-foreground">{c}</p>)}
+            <div className="grid gap-3">
+              {(["demonstrated", "transferable", "not_found"] as const).map((s) => {
+                const rs = content.requirements.filter((r) => r.status === s).sort((a, b) => (a.kind === b.kind ? 0 : a.kind === "must" ? -1 : 1));
+                if (!rs.length) return null;
+                return (
+                  <div key={s} className={`rounded-lg border p-4 ${STATUS[s].cls.split(" ")[0]}`}>
+                    <div className="mb-3 flex items-center justify-between gap-2">
+                      <h4 className={`text-sm font-medium ${STATUS[s].cls.split(" ")[1]}`}>{STATUS[s].label}</h4>
+                      <span className="text-xs text-muted-foreground">{rs.length}</span>
+                    </div>
+                    <ul className="divide-y divide-border">
+                      {rs.map((r, i) => (
+                        <li key={i} className="space-y-1 py-2.5 text-sm first:pt-0 last:pb-0">
+                          <div className="flex flex-wrap items-baseline justify-between gap-2">
+                            <span className="font-medium">{r.requirement}</span>
+                            {r.kind === "nice" && <span className="text-xs text-muted-foreground">Nice-to-have</span>}
+                          </div>
+                          {r.note && <p className="text-muted-foreground">{r.note}</p>}
+                          {r.source_entry_ids.length > 0 && <div className="-ml-1">{sources(r.source_entry_ids)}</div>}
+                          {s === "not_found" && <Link to="/career" className="text-xs">Add career entry</Link>}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                );
+              })}
+            </div>
           </div>
 
           <div className="space-y-2">
