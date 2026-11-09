@@ -14,7 +14,221 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      career_entries: {
+        Row: {
+          created_at: string
+          description: string | null
+          id: string
+          metric: string | null
+          organisation: string | null
+          period_end: string | null
+          period_start: string | null
+          sort_order: number
+          tags: string[]
+          title: string
+          type: Database["public"]["Enums"]["career_entry_type"]
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          description?: string | null
+          id?: string
+          metric?: string | null
+          organisation?: string | null
+          period_end?: string | null
+          period_start?: string | null
+          sort_order?: number
+          tags?: string[]
+          title: string
+          type?: Database["public"]["Enums"]["career_entry_type"]
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          description?: string | null
+          id?: string
+          metric?: string | null
+          organisation?: string | null
+          period_end?: string | null
+          period_start?: string | null
+          sort_order?: number
+          tags?: string[]
+          title?: string
+          type?: Database["public"]["Enums"]["career_entry_type"]
+          user_id?: string
+        }
+        Relationships: []
+      }
+      job_preferences: {
+        Row: {
+          created_at: string
+          currency: string | null
+          exclusions: string[]
+          id: string
+          industries: string[]
+          regions: string[]
+          remote_pref: Database["public"]["Enums"]["remote_pref"] | null
+          salary_min: number | null
+          seniority: string | null
+          target_roles: string[]
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          currency?: string | null
+          exclusions?: string[]
+          id?: string
+          industries?: string[]
+          regions?: string[]
+          remote_pref?: Database["public"]["Enums"]["remote_pref"] | null
+          salary_min?: number | null
+          seniority?: string | null
+          target_roles?: string[]
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          currency?: string | null
+          exclusions?: string[]
+          id?: string
+          industries?: string[]
+          regions?: string[]
+          remote_pref?: Database["public"]["Enums"]["remote_pref"] | null
+          salary_min?: number | null
+          seniority?: string | null
+          target_roles?: string[]
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      jobs: {
+        Row: {
+          company: string | null
+          created_at: string
+          description_text: string | null
+          id: string
+          level: string | null
+          location: string | null
+          posted_at: string | null
+          requirements: string[]
+          source_url: string | null
+          status: Database["public"]["Enums"]["job_status"]
+          team: string | null
+          title: string
+          user_id: string
+        }
+        Insert: {
+          company?: string | null
+          created_at?: string
+          description_text?: string | null
+          id?: string
+          level?: string | null
+          location?: string | null
+          posted_at?: string | null
+          requirements?: string[]
+          source_url?: string | null
+          status?: Database["public"]["Enums"]["job_status"]
+          team?: string | null
+          title: string
+          user_id: string
+        }
+        Update: {
+          company?: string | null
+          created_at?: string
+          description_text?: string | null
+          id?: string
+          level?: string | null
+          location?: string | null
+          posted_at?: string | null
+          requirements?: string[]
+          source_url?: string | null
+          status?: Database["public"]["Enums"]["job_status"]
+          team?: string | null
+          title?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      profiles: {
+        Row: {
+          created_at: string
+          current_role: string | null
+          headline: string | null
+          id: string
+          languages: string[]
+          location: string | null
+          onboarding_step: number
+          summary: string | null
+          updated_at: string
+          user_id: string
+          years_experience: number | null
+        }
+        Insert: {
+          created_at?: string
+          current_role?: string | null
+          headline?: string | null
+          id?: string
+          languages?: string[]
+          location?: string | null
+          onboarding_step?: number
+          summary?: string | null
+          updated_at?: string
+          user_id: string
+          years_experience?: number | null
+        }
+        Update: {
+          created_at?: string
+          current_role?: string | null
+          headline?: string | null
+          id?: string
+          languages?: string[]
+          location?: string | null
+          onboarding_step?: number
+          summary?: string | null
+          updated_at?: string
+          user_id?: string
+          years_experience?: number | null
+        }
+        Relationships: []
+      }
+      resumes: {
+        Row: {
+          content_json: Json
+          created_at: string
+          id: string
+          job_id: string
+          user_id: string
+          version: number
+        }
+        Insert: {
+          content_json: Json
+          created_at?: string
+          id?: string
+          job_id: string
+          user_id: string
+          version?: number
+        }
+        Update: {
+          content_json?: Json
+          created_at?: string
+          id?: string
+          job_id?: string
+          user_id?: string
+          version?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "resumes_job_id_fkey"
+            columns: ["job_id"]
+            isOneToOne: false
+            referencedRelation: "jobs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       [_ in never]: never
@@ -23,7 +237,22 @@ export type Database = {
       [_ in never]: never
     }
     Enums: {
-      [_ in never]: never
+      career_entry_type:
+        | "role"
+        | "achievement"
+        | "education"
+        | "skill"
+        | "tool"
+        | "certification"
+      job_status:
+        | "saved"
+        | "applied"
+        | "outreach"
+        | "reply"
+        | "interview"
+        | "offer"
+        | "closed"
+      remote_pref: "onsite" | "hybrid" | "remote"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -150,6 +379,25 @@ export type CompositeTypes<
 
 export const Constants = {
   public: {
-    Enums: {},
+    Enums: {
+      career_entry_type: [
+        "role",
+        "achievement",
+        "education",
+        "skill",
+        "tool",
+        "certification",
+      ],
+      job_status: [
+        "saved",
+        "applied",
+        "outreach",
+        "reply",
+        "interview",
+        "offer",
+        "closed",
+      ],
+      remote_pref: ["onsite", "hybrid", "remote"],
+    },
   },
 } as const
