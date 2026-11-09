@@ -116,7 +116,7 @@ function EntryForm({
   );
 }
 
-export function CareerEditor() {
+export function CareerEditor({ initialProposals = [] }: { initialProposals?: ProposedEntry[] }) {
   const { user } = useAuth();
   const parse = useServerFn(parseCv);
   const [entries, setEntries] = useState<Entry[]>([]);
@@ -125,7 +125,7 @@ export function CareerEditor() {
   const [pasteOpen, setPasteOpen] = useState(false);
   const [paste, setPaste] = useState("");
   const [parsing, setParsing] = useState(false);
-  const [proposals, setProposals] = useState<ProposedEntry[]>([]);
+  const [proposals, setProposals] = useState<ProposedEntry[]>(initialProposals);
 
   const load = async () => {
     const { data } = await supabase.from("career_entries").select("*").order("sort_order").order("created_at");
@@ -166,10 +166,10 @@ export function CareerEditor() {
     setParsing(true);
     try {
       const res = await parse({ data: { text: paste } });
-      setProposals(res);
+      setProposals(res.entries);
       setPasteOpen(false);
       setPaste("");
-      if (!res.length) toast("No entries found in that text.");
+      if (!res.entries.length) toast("No entries found in that text.");
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Couldn't read that CV.");
     } finally {
@@ -178,6 +178,18 @@ export function CareerEditor() {
   };
 
   const current = proposals[0];
+
+  const confirmAll = async () => {
+    if (!user) return;
+    const base = entries.at(-1)?.sort_order ?? 0;
+    const rows = proposals
+      .filter((p) => p.title.trim())
+      .map((p, i) => ({ ...p, user_id: user.id, sort_order: base + i + 1 }));
+    const { error } = await supabase.from("career_entries").insert(rows);
+    if (error) return void toast.error(error.message);
+    setProposals([]);
+    await load();
+  };
 
   return (
     <div className="space-y-6">
@@ -201,7 +213,14 @@ export function CareerEditor() {
             <Button variant="ghost" size="sm" onClick={() => setProposals((p) => p.slice(1))}>
               <X /> Skip
             </Button>
-            <Button variant="ghost" size="sm" onClick={() => setProposals([])}>Discard all</Button>
+            <div className="flex gap-1">
+              <Button variant="ghost" size="sm" onClick={() => setProposals([])}>Discard all</Button>
+              {proposals.length > 1 && (
+                <Button variant="outline" size="sm" onClick={confirmAll}>
+                  <Check /> Confirm all {proposals.length}
+                </Button>
+              )}
+            </div>
           </div>
         </div>
       )}
