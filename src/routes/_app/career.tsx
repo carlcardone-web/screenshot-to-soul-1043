@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { CareerEditor } from "@/components/career-editor";
+import { PreferencesCard } from "@/components/preferences-card";
 
 export const Route = createFileRoute("/_app/career")({
   head: () => ({
@@ -18,6 +19,7 @@ export const Route = createFileRoute("/_app/career")({
         <h1>Career entries</h1>
         <p className="mt-2 text-muted-foreground">Every resume line is built only from these.</p>
       </div>
+      <PreferencesCard />
       <CareerEditor />
     </div>
   ),

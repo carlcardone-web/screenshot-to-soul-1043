@@ -73,7 +73,7 @@ function JobsPage() {
       return;
     }
     setBusy(true);
-    const { error } = await supabase.from("jobs").insert({ ...draft, user_id: user.id });
+    const { error } = await supabase.from("jobs").insert({ ...draft, requirements: [...draft.must_haves, ...draft.nice_to_haves], deadline: null, user_id: user.id });
     setBusy(false);
     if (error) {
       toast.error(error.message);
@@ -148,7 +148,9 @@ function JobsPage() {
                 <div className="space-y-1.5"><Label>Level</Label><Input value={draft.level ?? ""} onChange={(e) => set("level", e.target.value || null)} /></div>
               </div>
               <div className="space-y-1.5"><Label>Location</Label><Input value={draft.location ?? ""} onChange={(e) => set("location", e.target.value || null)} /></div>
-              <div className="space-y-1.5"><Label>Requirements</Label><TagInput value={draft.requirements} onChange={(v) => set("requirements", v)} /></div>
+              <div className="space-y-1.5"><Label>Must-haves</Label><TagInput value={draft.must_haves} onChange={(v) => set("must_haves", v)} /></div>
+              <div className="space-y-1.5"><Label>Nice-to-haves</Label><TagInput value={draft.nice_to_haves} onChange={(v) => set("nice_to_haves", v)} /></div>
+              <p className="text-xs text-muted-foreground">Responsibilities, skills, salary and company details are saved too — review them on the job's Details tab.</p>
               <div className="flex justify-between pt-2">
                 <Button variant="ghost" onClick={() => setDraft(null)}>Back</Button>
                 <Button onClick={save} disabled={busy}>{busy && <Loader2 className="animate-spin" />} Save job</Button>
