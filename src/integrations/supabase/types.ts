@@ -204,64 +204,100 @@ export type Database = {
       }
       jobs: {
         Row: {
+          apply_steps: string | null
+          benefits: string[]
           company: string | null
+          company_about: string | null
           company_themes: string[]
+          company_values: string[]
           created_at: string
           deadline: string | null
           description_text: string | null
+          employment_type: string | null
           id: string
           level: string | null
           location: string | null
+          must_haves: string[]
+          nice_to_haves: string[]
           notes: string | null
           posted_at: string | null
+          posting_deadline: string | null
           referral_source: string | null
           requirements: string[]
+          responsibilities: string[]
+          salary_range: string | null
           salary_target: string | null
+          skills: string[]
           source_url: string | null
           status: Database["public"]["Enums"]["job_status"]
           team: string | null
           title: string
           user_id: string
+          work_style: string | null
         }
         Insert: {
+          apply_steps?: string | null
+          benefits?: string[]
           company?: string | null
+          company_about?: string | null
           company_themes?: string[]
+          company_values?: string[]
           created_at?: string
           deadline?: string | null
           description_text?: string | null
+          employment_type?: string | null
           id?: string
           level?: string | null
           location?: string | null
+          must_haves?: string[]
+          nice_to_haves?: string[]
           notes?: string | null
           posted_at?: string | null
+          posting_deadline?: string | null
           referral_source?: string | null
           requirements?: string[]
+          responsibilities?: string[]
+          salary_range?: string | null
           salary_target?: string | null
+          skills?: string[]
           source_url?: string | null
           status?: Database["public"]["Enums"]["job_status"]
           team?: string | null
           title: string
           user_id: string
+          work_style?: string | null
         }
         Update: {
+          apply_steps?: string | null
+          benefits?: string[]
           company?: string | null
+          company_about?: string | null
           company_themes?: string[]
+          company_values?: string[]
           created_at?: string
           deadline?: string | null
           description_text?: string | null
+          employment_type?: string | null
           id?: string
           level?: string | null
           location?: string | null
+          must_haves?: string[]
+          nice_to_haves?: string[]
           notes?: string | null
           posted_at?: string | null
+          posting_deadline?: string | null
           referral_source?: string | null
           requirements?: string[]
+          responsibilities?: string[]
+          salary_range?: string | null
           salary_target?: string | null
+          skills?: string[]
           source_url?: string | null
           status?: Database["public"]["Enums"]["job_status"]
           team?: string | null
           title?: string
           user_id?: string
+          work_style?: string | null
         }
         Relationships: []
       }
@@ -341,6 +377,39 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      user_preferences: {
+        Row: {
+          emphasis_themes: string[]
+          notice_period: string | null
+          pitch: string | null
+          preferred_locations: string[]
+          salary_target: string | null
+          updated_at: string
+          user_id: string
+          work_style: string | null
+        }
+        Insert: {
+          emphasis_themes?: string[]
+          notice_period?: string | null
+          pitch?: string | null
+          preferred_locations?: string[]
+          salary_target?: string | null
+          updated_at?: string
+          user_id: string
+          work_style?: string | null
+        }
+        Update: {
+          emphasis_themes?: string[]
+          notice_period?: string | null
+          pitch?: string | null
+          preferred_locations?: string[]
+          salary_target?: string | null
+          updated_at?: string
+          user_id?: string
+          work_style?: string | null
+        }
+        Relationships: []
       }
     }
     Views: {
