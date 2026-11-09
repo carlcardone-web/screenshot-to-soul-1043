@@ -110,6 +110,41 @@ export type Database = {
           },
         ]
       }
+      fit_analyses: {
+        Row: {
+          content_json: Json
+          created_at: string
+          id: string
+          inputs_hash: string
+          job_id: string
+          user_id: string
+        }
+        Insert: {
+          content_json: Json
+          created_at?: string
+          id?: string
+          inputs_hash: string
+          job_id: string
+          user_id: string
+        }
+        Update: {
+          content_json?: Json
+          created_at?: string
+          id?: string
+          inputs_hash?: string
+          job_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "fit_analyses_job_id_fkey"
+            columns: ["job_id"]
+            isOneToOne: true
+            referencedRelation: "jobs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       job_contacts: {
         Row: {
           created_at: string
