@@ -14,6 +14,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { TagInput } from "@/components/tag-input";
+import { CAREER_TYPE_LABELS, groupCareerEntries, sortCareerEntries } from "@/lib/career-groups";
 
 type Entry = Database["public"]["Tables"]["career_entries"]["Row"];
 type EntryType = Database["public"]["Enums"]["career_entry_type"];
@@ -128,7 +129,7 @@ export function CareerEditor({ initialProposals = [] }: { initialProposals?: Pro
   const [paste, setPaste] = useState("");
   const [file, setFile] = useState<File | null>(null);
   const [parsing, setParsing] = useState(false);
-  const [proposals, setProposals] = useState<ProposedEntry[]>(initialProposals);
+  const [proposals, setProposals] = useState<ProposedEntry[]>(() => sortCareerEntries(initialProposals));
 
   const load = async () => {
     const { data } = await supabase.from("career_entries").select("*").order("sort_order").order("created_at");
@@ -171,7 +172,7 @@ export function CareerEditor({ initialProposals = [] }: { initialProposals?: Pro
       const text = file ? await readCvFile(file) : paste;
       if (text.trim().length < 20) throw new Error("We couldn't find text in that file. Try pasting it instead.");
       const res = await parse({ data: { text } });
-      setProposals(res.entries);
+      setProposals(sortCareerEntries(res.entries));
       setImportOpen(false);
       setPaste("");
       setFile(null);
@@ -202,8 +203,18 @@ export function CareerEditor({ initialProposals = [] }: { initialProposals?: Pro
       {current && (
         <div className="space-y-3 rounded-xl border border-gold bg-gold-soft/40 p-4">
           <div className="flex items-center justify-between text-sm">
-            <span className="font-medium">Confirm proposed entry</span>
+            <span className="font-medium">{CAREER_TYPE_LABELS[current.type]} · Confirm proposed entry</span>
             <span className="text-muted-foreground">{proposals.length} left</span>
+          </div>
+          <div className="space-y-3 border-b border-gold pb-3">
+            {groupCareerEntries(proposals).map((group) => (
+              <section key={group.type} aria-label={`Proposed ${group.label.toLowerCase()}`}>
+                <h3 className="text-sm font-medium">{group.label} <span className="text-muted-foreground">({group.entries.length})</span></h3>
+                <ul className="mt-1 space-y-1 text-sm text-muted-foreground">
+                  {group.entries.map((entry, index) => <li key={`${index}-${entry.title}`} className="break-words">{entry.title}</li>)}
+                </ul>
+              </section>
+            ))}
           </div>
           <EntryForm
             key={`${proposals.length}-${current.title}`}
@@ -236,8 +247,12 @@ export function CareerEditor({ initialProposals = [] }: { initialProposals?: Pro
       ) : entries.length === 0 && editing !== "new" ? (
         <p className="py-6 text-center text-muted-foreground">No entries yet. Add one or upload your CV.</p>
       ) : (
-        <ul className="divide-y divide-border rounded-xl border border-border">
-          {entries.map((e) =>
+        <div className="space-y-6">
+          {groupCareerEntries(entries).map((group) => (
+            <section key={group.type} aria-label={group.label} className="space-y-2">
+              <h2 className="text-lg font-medium">{group.label} <span className="text-sm font-normal text-muted-foreground">({group.entries.length})</span></h2>
+              <ul className="divide-y divide-border">
+          {group.entries.map((e) =>
             editing === e.id ? (
               <li key={e.id} className="p-2">
                 <EntryForm initial={e} onSave={async (v) => {
@@ -251,7 +266,7 @@ export function CareerEditor({ initialProposals = [] }: { initialProposals?: Pro
                     <span className="text-xs uppercase tracking-wide text-muted-foreground">{e.type}</span>
                     {e.metric && <span className="rounded-full bg-gold-soft px-2 text-xs text-gold-foreground">{e.metric}</span>}
                   </div>
-                  <div className="font-medium">{e.title}</div>
+                  <div className="break-words font-medium">{e.title}</div>
                   <div className="text-sm text-muted-foreground">
                     {[e.organisation, [e.period_start, e.period_end].filter(Boolean).join(" – ")].filter(Boolean).join(" · ")}
                   </div>
@@ -264,7 +279,10 @@ export function CareerEditor({ initialProposals = [] }: { initialProposals?: Pro
               </li>
             ),
           )}
-        </ul>
+              </ul>
+            </section>
+          ))}
+        </div>
       )}
 
       {editing === "new" && (
