@@ -36,3 +36,4 @@ use the editor.
 - Use the pure career grouping helper for saved entries and import review ordering so type changes and all import formats share the same grouping rules.
 - Resume previews and exports share the pure resume-layout projection; company/title/date headers come only from cited career entries, and template choice is remembered per job in browser storage without changing generated content.
 - The resume header uses the target job title, not the profile's current headline; historical experience titles remain source-derived.
+- Role-specific exclusions are remembered per user and job in browser storage; the shared selection helper filters preview/export, and generation validates citations against selected RLS-owned entries only.
