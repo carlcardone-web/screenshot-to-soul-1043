@@ -33,3 +33,4 @@ use the editor.
 - AI calls (CV parsing, job extraction, resume generation) live in `src/lib/ai.functions.ts` as auth-protected server functions using the Lovable AI Gateway — the stack forbids new edge functions.
 - Resume safeguard: every generated bullet is passed through `validateResume` in `src/lib/resume.ts` server-side before saving; keep it pure and covered by `src/test/resume-validate.test.ts`.
 - Signed-in pages sit under the client-only `_app` layout because the session lives in browser storage.
+- Use the pure career grouping helper for saved entries and import review ordering so type changes and all import formats share the same grouping rules.
