@@ -115,7 +115,8 @@ function JobsPage() {
       )}
 
       <Dialog open={open} onOpenChange={(o) => (o ? setOpen(true) : close())}>
-        <DialogContent className="beam !fixed max-h-[90vh] overflow-y-auto sm:max-w-xl">
+        <DialogContent className="beam !fixed max-h-[90vh] overflow-hidden p-0 sm:max-w-xl">
+          <div className="max-h-[90vh] space-y-4 overflow-y-auto p-6">
           <DialogHeader>
             <DialogTitle>{draft ? "Check the details" : "Add a job"}</DialogTitle>
           </DialogHeader>
@@ -157,6 +158,7 @@ function JobsPage() {
               </div>
             </div>
           )}
+          </div>
         </DialogContent>
       </Dialog>
     </div>

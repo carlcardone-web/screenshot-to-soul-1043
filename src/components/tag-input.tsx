@@ -35,14 +35,14 @@ export function TagInput({
         }}
       />
       {value.length > 0 && (
-        <div className="flex flex-wrap gap-1.5">
+        <div className="flex flex-col items-start gap-2.5 pt-1">
           {value.map((t) => (
-            <span key={t} className="inline-flex items-center gap-1 rounded-full bg-secondary px-2.5 py-0.5 text-sm">
-              {t}
+            <span key={t} className="inline-flex max-w-full items-start gap-3 rounded-xl bg-secondary px-4 py-3 text-sm leading-relaxed">
+              <span>{t}</span>
               <button
                 type="button"
                 aria-label={`Remove ${t}`}
-                className="text-muted-foreground hover:text-foreground"
+                className="mt-0.5 shrink-0 text-muted-foreground hover:text-foreground"
                 onClick={() => onChange(value.filter((x) => x !== t))}
               >
                 <X className="size-3" />
