@@ -14,7 +14,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { JOB_STATUSES, statusLabel } from "@/components/status-chip";
 import { ResumePreview } from "@/components/resume-preview";
-import { RESUME_TEMPLATES, type ResumeTemplate } from "@/lib/resume-layout";
+import { RESUME_TEMPLATES, resumeHeadline, type ResumeTemplate } from "@/lib/resume-layout";
 
 export const Route = createFileRoute("/_app/jobs/$id")({
   head: () => ({
@@ -42,17 +42,16 @@ function JobDetail() {
   const [job, setJob] = useState<Job | null>(null);
   const [entries, setEntries] = useState<Entry[]>([]);
   const [resume, setResume] = useState<Resume | null>(null);
-  const [headline, setHeadline] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [template, setTemplate] = useState<ResumeTemplate>("classic");
 
   useEffect(() => {
     const saved = localStorage.getItem(`pathfinder-resume-template:${id}`);
-    setTemplate(saved === "modern" ? "modern" : "classic");
+    setTemplate(saved === "modern" || saved === "contemporary" ? saved : "classic");
   }, [id]);
 
   const selectTemplate = (value: string) => {
-    if (value !== "classic" && value !== "modern") return;
+    if (value !== "classic" && value !== "modern" && value !== "contemporary") return;
     setTemplate(value);
     localStorage.setItem(`pathfinder-resume-template:${id}`, value);
   };
@@ -62,12 +61,10 @@ function JobDetail() {
       supabase.from("jobs").select("*").eq("id", id).maybeSingle(),
       supabase.from("career_entries").select("*"),
       supabase.from("resumes").select("*").eq("job_id", id).order("version", { ascending: false }).limit(1),
-      supabase.from("profiles").select("headline").maybeSingle(),
-    ]).then(([j, e, r, p]) => {
+    ]).then(([j, e, r]) => {
       setJob(j.data);
       setEntries(e.data ?? []);
       setResume(r.data?.[0] ?? null);
-      setHeadline(p.data?.headline ?? null);
     });
   }, [id]);
 
@@ -77,7 +74,7 @@ function JobDetail() {
 
   const content = resume?.content_json as unknown as ResumeContent | undefined;
   const name = (user?.user_metadata?.["full_name"] as string | undefined) ?? user?.email?.split("@")[0] ?? "";
-  const header = { name, headline, contact: user?.email ?? null };
+  const header = { name, headline: resumeHeadline(job.title), contact: user?.email ?? null };
 
   const setStatus = async (status: Job["status"]) => {
     setJob({ ...job, status });
