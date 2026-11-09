@@ -233,7 +233,7 @@ function JobDetail() {
               </div>
             ) : (
               <>
-                <ResumePreview content={content} header={header} entries={entries} template={template} renderBullet={(bullet, plain) => <SourcedLine bullet={bullet} byId={byId} plain={plain ?? false} />} />
+                <ResumePreview content={content} header={header} entries={entries} template={template} active={busy} renderBullet={(bullet, plain) => <SourcedLine bullet={bullet} byId={byId} plain={plain ?? false} />} />
                 {content.removed?.length > 0 && (
                   <div className="space-y-1.5 border-t border-border pt-4">
                     {content.removed.map((r, i) => (
