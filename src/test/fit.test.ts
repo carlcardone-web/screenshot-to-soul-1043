@@ -11,6 +11,10 @@ describe("validateFit", () => {
     const r = validateFit({ requirements: [{ requirement: "SEO", kind: "nice", status: "transferable", note: "n", source_entry_ids: ["a"] }] }, ["a"]);
     expect(r.requirements[0]).toMatchObject({ status: "transferable", kind: "nice", source_entry_ids: ["a"] });
   });
+  it("keeps motivation items without citations and strips fake ids", () => {
+    const r = validateFit({ requirements: [{ requirement: "Curious", kind: "must", status: "motivation", note: "pitch", source_entry_ids: ["fake", "a"] }] }, ["a"]);
+    expect(r.requirements[0]).toMatchObject({ status: "motivation", source_entry_ids: ["a"] });
+  });
   it("drops angles without valid sources", () => {
     const r = validateFit({ angles: [{ text: "ok", source_entry_ids: ["a"] }, { text: "bad", source_entry_ids: [] }] }, ["a"]);
     expect(r.angles.map((a) => a.text)).toEqual(["ok"]);

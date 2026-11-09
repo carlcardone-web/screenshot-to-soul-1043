@@ -263,17 +263,19 @@ export const analyzeFit = createServerFn({ method: "POST" })
     const req = {
       type: "object", additionalProperties: false,
       required: ["requirement", "kind", "status", "note", "source_entry_ids"],
-      properties: { requirement: str, kind: { type: "string", enum: ["must", "nice"] }, status: { type: "string", enum: ["demonstrated", "transferable", "not_found"] }, note: str, source_entry_ids: strArr },
+      properties: { requirement: str, kind: { type: "string", enum: ["must", "nice"] }, status: { type: "string", enum: ["demonstrated", "transferable", "not_found", "motivation"] }, note: str, source_entry_ids: strArr },
     };
     const raw = await askJson<Parameters<typeof validateFit>[0]>(
       [
-        "You audit a candidate's fit for a job using ONLY their career entries. No scores or percentages.",
-        "For EVERY requirement given (copy its text exactly, keep its kind), choose a status:",
-        "- demonstrated: an entry directly shows it. Cite the entry ids.",
-        "- transferable: related but not identical experience exists. Cite ids and say in one line why it carries over.",
-        "- not_found: no entry supports it. Use empty ids and empty note. Do not guess or flatter.",
+        "You audit a candidate's fit for a job using ONLY their career entries and stated preferences. No scores or percentages.",
+        "First prepare the requirement list: split a line that asks for several distinct things into separate items (keep its kind); drop lenient conditions that ask for nothing (e.g. 'no experience required').",
+        "Then give each item exactly one status:",
+        "- demonstrated: an entry shows the same skill, tool or task actually performed (not merely a similar setting). Cite the entry ids. note must name the exact detail relied on, e.g. 'Sales Associate: daily customer sales'.",
+        "- transferable: an entry shows a different but clearly related skill or context. Cite ids. note names the detail and, in one line, why it carries over.",
+        "- not_found: an auditable skill, tool, qualification or experience that no entry supports. Empty ids and empty note. Do not guess or flatter.",
+        "- motivation: a soft trait, interest, attitude or cultural expectation (e.g. 'passionate about influencer marketing', 'curious', 'thrives on change'). Never treat these as experience gaps. note: if the pitch or strengths reflect it, say which words; otherwise give a short cover-letter or interview talking point. Cite entry ids only if an entry genuinely reflects it.",
         "angles: 2–3 concrete talking points linking the candidate's pitch/strengths to the job's responsibilities, each citing entry ids.",
-        "gaps: for each not_found requirement, one honest sentence on how to frame it without claiming experience they don't have.",
+        "gaps: for each not_found item, one honest sentence on how to frame it without claiming experience they don't have.",
         "Never invent facts, numbers or tools.",
       ].join("\n"),
       JSON.stringify({

@@ -1,6 +1,6 @@
 // Grounded fit analysis: pure validation, deterministic logistics comparison and staleness hash.
 
-export type FitStatus = "demonstrated" | "transferable" | "not_found";
+export type FitStatus = "demonstrated" | "transferable" | "not_found" | "motivation";
 export type FitRequirement = { requirement: string; kind: "must" | "nice"; status: FitStatus; note: string; source_entry_ids: string[] };
 export type FitAngle = { text: string; source_entry_ids: string[] };
 export type FitGap = { requirement: string; framing: string };
@@ -19,9 +19,12 @@ export function validateFit(raw: RawFit, allowed: Iterable<string>): Pick<FitCon
     if (!requirement) return [];
     const src = [...new Set(ids(r.source_entry_ids))];
     const valid = src.length > 0 && src.every((id) => ok.has(id));
+    const kind = r.kind === "nice" ? "nice" : "must";
+    // Motivation & personality: soft traits judged from pitch/strengths; citations optional but must be real.
+    if (r.status === "motivation") return [{ requirement, kind, status: "motivation", note: String(r.note ?? "").trim(), source_entry_ids: src.filter((id) => ok.has(id)) }];
     const claimed = r.status === "demonstrated" || r.status === "transferable";
     const status: FitStatus = claimed && valid ? (r.status as FitStatus) : "not_found";
-    return [{ requirement, kind: r.kind === "nice" ? "nice" : "must", status, note: status === "not_found" ? "" : String(r.note ?? "").trim(), source_entry_ids: status === "not_found" ? [] : src }];
+    return [{ requirement, kind, status, note: status === "not_found" ? "" : String(r.note ?? "").trim(), source_entry_ids: status === "not_found" ? [] : src }];
   });
   const angles = (raw.angles ?? []).flatMap((a): FitAngle[] => {
     const text = String(a?.text ?? "").trim();
