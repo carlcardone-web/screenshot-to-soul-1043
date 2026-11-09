@@ -109,6 +109,7 @@ export function JobFit({ job, entries }: { job: Job; entries: Entry[] }) {
                           </div>
                           {r.note && <p className="text-muted-foreground">{r.note}</p>}
                           {r.source_entry_ids.length > 0 && <div className="-ml-1">{sources(r.source_entry_ids)}</div>}
+                          {s === "not_found" && content.gaps.find((g) => g.requirement === r.requirement) && <p className="text-muted-foreground"><span className="text-foreground">How to frame it:</span> {content.gaps.find((g) => g.requirement === r.requirement)!.framing}</p>}
                           {s === "not_found" && <Link to="/career" className="text-xs">Add career entry</Link>}
                         </li>
                       ))}
@@ -134,13 +135,12 @@ export function JobFit({ job, entries }: { job: Job; entries: Entry[] }) {
             {!prefs && <p className="text-xs text-muted-foreground">Fill in <Link to="/career">your preferences</Link> to compare.</p>}
           </div>
 
-          {(content.angles.length > 0 || content.gaps.length > 0) && (
+          {content.angles.length > 0 && (
             <div className="space-y-2">
               <h3 className="text-sm font-medium uppercase tracking-wide text-muted-foreground">Angles to use</h3>
               <ul className="list-disc space-y-1.5 pl-5 text-sm">
                 {content.angles.map((a, i) => <li key={i}>{a.text}{sources(a.source_entry_ids)}</li>)}
               </ul>
-              {content.gaps.map((g, i) => <p key={i} className="text-sm"><span className="text-muted-foreground">Gap · {g.requirement}:</span> {g.framing}</p>)}
             </div>
           )}
         </>
