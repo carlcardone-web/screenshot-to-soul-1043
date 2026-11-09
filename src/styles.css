@@ -209,12 +209,13 @@
 }
 .beam-active::before { padding: 2px; opacity: 1; animation-duration: 4s; }
 .beam-active::after {
-  content: ""; position: absolute; inset: -1px; border-radius: inherit; padding: 2px; pointer-events: none; z-index: -1;
+  content: ""; position: absolute; inset: -9px; border-radius: inherit; padding: 9px; pointer-events: none; z-index: -1;
   background: conic-gradient(from var(--beam-angle), var(--gold), var(--primary), var(--gold-soft), var(--primary), var(--gold));
   -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
   mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
   -webkit-mask-composite: xor; mask-composite: exclude;
-  filter: blur(6px);
+  filter: blur(7px);
+  opacity: 0.55;
   animation: beam-spin 4s linear infinite, beam-breathe 2.4s ease-in-out infinite;
 }
 @media (prefers-reduced-motion: reduce) { .beam::before, .beam-active::before, .beam-active::after { animation: none; } }
