@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { Fragment, type ReactNode } from "react";
 import type { ResumeBullet, ResumeContent } from "@/lib/resume";
 import type { ExportHeader } from "@/lib/export";
 import { buildResumeLayout, type ResumeSource, type ResumeTemplate } from "@/lib/resume-layout";
@@ -27,7 +27,7 @@ export function ResumePreview({ content, header, entries, template, renderBullet
                 <div><h5 className="resume-role">{group.source.title}</h5>{group.source.organisation && <p className="resume-company">{group.source.organisation}</p>}</div>
                 {group.period && <p className="resume-dates">{group.period}</p>}
               </div>}
-              {group.bullets.length > 0 && <ul className="resume-bullets">{group.bullets.map((bullet, i) => <span className="contents" key={i}>{renderBullet(bullet)}</span>)}</ul>}
+              {group.bullets.length > 0 && <ul className="resume-bullets">{group.bullets.map((bullet, i) => <Fragment key={i}>{renderBullet(bullet)}</Fragment>)}</ul>}
             </div>
           ))}
         </section>
