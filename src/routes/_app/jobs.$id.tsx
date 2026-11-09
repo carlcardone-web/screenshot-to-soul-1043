@@ -19,6 +19,8 @@ import { filterResumeForEntries } from "@/lib/resume-selection";
 import { groupCareerEntries } from "@/lib/career-groups";
 import { Checkbox } from "@/components/ui/checkbox";
 import { JobDossier } from "@/components/job-dossier";
+import { JobBreakdown } from "@/components/job-breakdown";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 export const Route = createFileRoute("/_app/jobs/$id")({
   head: () => ({
@@ -31,8 +33,11 @@ export const Route = createFileRoute("/_app/jobs/$id")({
       { name: "twitter:card", content: "summary" },
     ],
   }),
+  validateSearch: (search: Record<string, unknown>): { tab?: string } => (typeof search.tab === "string" ? { tab: search.tab } : {}),
   component: JobDetail,
 });
+
+const TABS = ["details", "resume", "cover-letter", "notes"] as const;
 
 type Job = Database["public"]["Tables"]["jobs"]["Row"];
 type Entry = Database["public"]["Tables"]["career_entries"]["Row"];
@@ -40,6 +45,8 @@ type Resume = Database["public"]["Tables"]["resumes"]["Row"];
 
 function JobDetail() {
   const { id } = Route.useParams();
+  const { tab: rawTab } = Route.useSearch();
+  const tab = (TABS as readonly string[]).includes(rawTab ?? "") ? rawTab! : "details";
   const { user } = useAuth();
   const navigate = useNavigate();
   const generate = useServerFn(generateResume);
@@ -127,7 +134,7 @@ function JobDetail() {
 
   return (
     <TooltipProvider delayDuration={100}>
-      <div className="space-y-10">
+      <div className="space-y-8">
         <Link to="/jobs" className="inline-flex items-center gap-1 text-sm text-muted-foreground no-underline hover:text-foreground">
           <ArrowLeft className="size-4" /> Jobs
         </Link>
@@ -152,6 +159,22 @@ function JobDetail() {
               </Select>
             </div>
           </div>
+          <div className="flex justify-end">
+            <Button variant="ghost" size="sm" onClick={del}><Trash2 /> Delete job</Button>
+          </div>
+        </section>
+
+        <Tabs value={tab} onValueChange={(v) => navigate({ to: "/jobs/$id", params: { id }, search: { tab: v }, replace: true })}>
+          <TabsList className="w-full justify-start overflow-x-auto">
+            <TabsTrigger value="details">Job details</TabsTrigger>
+            <TabsTrigger value="resume">Resume</TabsTrigger>
+            <TabsTrigger value="cover-letter">Cover letter</TabsTrigger>
+            <TabsTrigger value="notes">Notes & contacts</TabsTrigger>
+          </TabsList>
+          <TabsContent value="details" className="pt-6">
+            <JobBreakdown job={job} onChange={setJob} />
+          </TabsContent>
+          <TabsContent value="resume" className="space-y-6 pt-6">
           <div className="flex flex-wrap gap-2">
             <Button onClick={run} disabled={busy || !selectionReady || selectedIds.length === 0}>
               {busy ? <Loader2 className="animate-spin" /> : <Sparkles />}
@@ -160,10 +183,7 @@ function JobDetail() {
             <Button variant="outline" onClick={() => setSelectionOpen((open) => !open)} aria-expanded={selectionOpen} disabled={busy || !selectionReady}>
               <ListFilter /> Choose entries <span className="text-muted-foreground">{selectedIds.length}/{entries.length}</span>
             </Button>
-            <Button variant="ghost" onClick={del} aria-label="Delete job"><Trash2 /></Button>
           </div>
-        </section>
-
         {selectionOpen && (
           <section aria-label="Entries for this role" className="space-y-4 border-y border-border py-5">
             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -187,22 +207,6 @@ function JobDetail() {
           </section>
         )}
 
-        {user && <JobDossier job={job} userId={user.id} onChange={(patch) => setJob((j) => (j ? { ...j, ...patch } : j))} />}
-
-        <div className="grid gap-8 lg:-mx-24 lg:grid-cols-[1fr_2fr]">
-          <section className="space-y-3">
-            <h3 className="text-sm font-medium uppercase tracking-wide text-muted-foreground">Requirements</h3>
-            {job.requirements.length ? (
-              <ul className="space-y-2">
-                {job.requirements.map((r) => (
-                  <li key={r} className="rounded-lg bg-secondary px-3 py-2 text-sm">{r}</li>
-                ))}
-              </ul>
-            ) : (
-              <p className="text-sm text-muted-foreground">No requirements extracted.</p>
-            )}
-          </section>
-
           <section className="min-w-0 space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h3 className="text-sm font-medium uppercase tracking-wide text-muted-foreground">
@@ -212,36 +216,16 @@ function JobDetail() {
                 <div className="flex gap-1">
                   <Button size="sm" variant="ghost" disabled={selectedIds.length === 0 || !selectionReady} onClick={() => exportPdf(content, header, job.title, template, entries).catch(() => toast.error("Couldn't export the PDF. Please try again."))}><FileDown /> PDF</Button>
                   <Button size="sm" variant="ghost" disabled={selectedIds.length === 0 || !selectionReady} onClick={() => exportDocx(content, header, job.title, template, entries).catch(() => toast.error("Couldn't export the Word document. Please try again."))}><FileDown /> DOCX</Button>
-                </div>
-              )}
+                  </TabsContent>
+          <TabsContent value="cover-letter" className="pt-6">
+            <div className="rounded-xl border border-dashed border-border px-6 py-12 text-center text-sm text-muted-foreground">
+              Cover letters are coming next. They'll combine this job's details, your preferences, your notes and your career entries.
             </div>
-            <Select value={template} onValueChange={selectTemplate}>
-              <SelectTrigger aria-label="Resume template"><SelectValue /></SelectTrigger>
-              <SelectContent>
-                {Object.entries(RESUME_TEMPLATES).map(([value, config]) => <SelectItem key={value} value={value}>{config.label}</SelectItem>)}
-              </SelectContent>
-            </Select>
-            {!content ? (
-              <div className="rounded-xl border border-dashed border-border px-6 py-12 text-center text-sm text-muted-foreground">
-                Generate a resume tailored to this job. Every line will point to one of your career entries.
-              </div>
-            ) : (
-              <>
-                <ResumePreview content={content} header={header} entries={entries} template={template} renderBullet={(bullet, plain) => <SourcedLine bullet={bullet} byId={byId} plain={plain ?? false} />} />
-                {content.removed?.length > 0 && (
-                  <div className="space-y-1.5 border-t border-border pt-4">
-                    {content.removed.map((r, i) => (
-                      <p key={i} className="text-sm text-muted-foreground">
-                        <span className="line-through">{r.text}</span>{" "}
-                        <span className="text-destructive">— {r.reason}</span>
-                      </p>
-                    ))}
-                  </div>
-                )}
-              </>
-            )}
-          </section>
-        </div>
+          </TabsContent>
+          <TabsContent value="notes" className="pt-6">
+            {user && <JobDossier job={job} userId={user.id} onChange={(patch) => setJob((j) => (j ? { ...j, ...patch } : j))} />}
+          </TabsContent>
+        </Tabs>
       </div>
     </TooltipProvider>
   );
