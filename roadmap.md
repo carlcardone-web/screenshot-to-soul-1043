@@ -9,3 +9,8 @@
 - [x] Add shared structured resume layout with sourced role, company and dates.
 - [x] Add Classic and Modern selection on job pages and matching PDF/Word exports.
 - [x] Test formatting rules and check signed-in previews and downloads.
+# Job page restructure
+- [x] Move reusable preferences to Career; keep only job-specific notes per job.
+- [x] Structured posting breakdown, smarter link/paste reading, re-read for old jobs.
+- [x] Split job page into Job details, Resume, Cover letter and Notes tabs.
+- [ ] Cover letter generation (next step).
