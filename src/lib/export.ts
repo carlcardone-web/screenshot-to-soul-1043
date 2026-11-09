@@ -32,7 +32,7 @@ export async function exportPdf(r: ResumeContent, h: ExportHeader, jobTitle: str
   const ensure = (height: number) => {
     if (y + height > pageH - margin) { doc.addPage(); y = margin; }
   };
-  const write = (text: string, size: number, style: "normal" | "bold" = "normal", indent = 0, gap = 4, available = width - indent) => {
+  const write = (text: string, size: number, style: "normal" | "bold" | "italic" = "normal", indent = 0, gap = 4, available = width - indent) => {
     doc.setFont(config.pdfFont, style);
     doc.setFontSize(size);
     const lines = doc.splitTextToSize(text, available) as string[];
@@ -76,7 +76,7 @@ export async function exportPdf(r: ResumeContent, h: ExportHeader, jobTitle: str
         doc.setFont(config.pdfFont, "bold"); doc.setFontSize(9);
         dates.forEach((line, i) => doc.text(line, margin, top + 11 + i * 12.6));
         if (group.source.organisation) {
-          write(group.source.organisation, 10, "normal", gutter, 5);
+          write(group.source.organisation, 10, "italic", gutter, 5);
         }
         y = Math.max(y, top + dates.length * 12.6 + 4);
         for (const bullet of group.bullets) write(`•  ${bullet.text}`, config.bodySize, "normal", gutter + 8, 3);
@@ -108,13 +108,22 @@ export async function exportDocx(r: ResumeContent, h: ExportHeader, jobTitle: st
   const { Document, Packer, Paragraph, TextRun, TabStopType, BorderStyle } = await import("docx");
   const config = RESUME_TEMPLATES[template];
   const contemporary = template === "contemporary";
+  const canvas = document.createElement("canvas");
+  const ctx = canvas.getContext("2d");
+  let accentColor: string | undefined;
+  if (contemporary && ctx) {
+    ctx.fillStyle = getComputedStyle(document.documentElement).getPropertyValue("--resume-accent").trim();
+    ctx.fillRect(0, 0, 1, 1);
+    accentColor = Array.from(ctx.getImageData(0, 0, 1, 1).data).slice(0, 3).map((channel) => channel.toString(16).padStart(2, "0")).join("");
+  }
+  const accentRun = accentColor ? { color: accentColor } : {};
   const children = [
-    new Paragraph({ children: [new TextRun({ text: h.name || "Resume", bold: true, size: 48 })], spacing: { after: 100 } }),
-    new Paragraph({ text: resumeHeadline(jobTitle), spacing: { after: 60 } }),
+    new Paragraph({ children: [new TextRun({ text: h.name || "Resume", bold: true, size: 48, ...accentRun })], spacing: { after: 100 } }),
+    new Paragraph({ children: [new TextRun({ text: resumeHeadline(jobTitle), ...accentRun })], spacing: { after: 60 } }),
     ...(h.contact ? [new Paragraph({ children: [new TextRun({ text: h.contact, size: 18 })], spacing: { after: 100 } })] : []),
   ];
   const section = (heading: string) => new Paragraph({
-    children: [new TextRun({ text: heading, bold: true, size: 22 })],
+    children: [new TextRun({ text: heading, bold: true, size: contemporary ? 26 : 22, ...accentRun })],
     keepNext: true,
     spacing: { before: config.sectionGap * 20, after: 100 },
     ...(template !== "classic" ? { border: { bottom: { style: BorderStyle.SINGLE, size: 4, space: 5 } } } : {}),
