@@ -4,7 +4,7 @@ export type ResumeBullet = { text: string; source_entry_ids: string[] };
 export type ResumeSection = { heading: string; bullets: ResumeBullet[] };
 export type ResumeContent = {
   name?: string;
-  headline?: string;
+  headline?: string | undefined;
   summary?: ResumeBullet | null;
   sections: ResumeSection[];
   removed: { text: string; reason: string }[];

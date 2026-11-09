@@ -48,7 +48,10 @@ function EntryForm({
       className="space-y-3 rounded-xl border border-border p-4"
       onSubmit={async (ev) => {
         ev.preventDefault();
-        if (!e.title.trim()) return toast.error("Give the entry a title.");
+        if (!e.title.trim()) {
+          toast.error("Give the entry a title.");
+          return;
+        }
         setBusy(true);
         try {
           await onSave(e);
@@ -146,7 +149,10 @@ export function CareerEditor() {
 
   const update = async (id: string, e: ProposedEntry) => {
     const { error } = await supabase.from("career_entries").update(e).eq("id", id);
-    if (error) return toast.error(error.message);
+    if (error) {
+      toast.error(error.message);
+      return;
+    }
     setEditing(null);
     await load();
   };
@@ -209,7 +215,9 @@ export function CareerEditor() {
           {entries.map((e) =>
             editing === e.id ? (
               <li key={e.id} className="p-2">
-                <EntryForm initial={e} onSave={(v) => update(e.id, v)} onCancel={() => setEditing(null)} />
+                <EntryForm initial={e} onSave={async (v) => {
+                  await update(e.id, v);
+                }} onCancel={() => setEditing(null)} />
               </li>
             ) : (
               <li key={e.id} className="group flex items-start justify-between gap-4 p-4">

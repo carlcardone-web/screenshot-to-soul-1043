@@ -9,7 +9,7 @@ describe("resume safeguard", () => {
       { sections: [{ heading: "Experience", bullets: [{ text: "Led team", source_entry_ids: ["e1", "e2"] }] }] },
       ids,
     );
-    expect(r.sections[0].bullets).toHaveLength(1);
+    expect(r.sections[0]?.bullets).toHaveLength(1);
     expect(r.removed).toHaveLength(0);
   });
 
@@ -28,7 +28,7 @@ describe("resume safeguard", () => {
       ids,
     );
     expect(r.sections).toHaveLength(0);
-    expect(r.removed[0].reason).toBe("removed: not supported by your career entries");
+    expect(r.removed[0]?.reason).toBe("removed: not supported by your career entries");
   });
 
   it("drops an unsupported summary", () => {

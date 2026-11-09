@@ -159,7 +159,7 @@ function Onboarding() {
           <Field label="Regions"><TagInput value={prefs.regions ?? []} onChange={(v) => setJ("regions", v)} /></Field>
           <div className="grid grid-cols-2 gap-4">
             <Field label="Remote preference">
-              <Select value={prefs.remote_pref ?? undefined} onValueChange={(v) => setJ("remote_pref", v as Prefs["remote_pref"])}>
+              <Select value={prefs.remote_pref ?? ""} onValueChange={(v) => setJ("remote_pref", v as Prefs["remote_pref"])}>
                 <SelectTrigger><SelectValue placeholder="Choose" /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="onsite">Onsite</SelectItem>

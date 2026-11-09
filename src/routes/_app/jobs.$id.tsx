@@ -62,7 +62,7 @@ function JobDetail() {
   if (!job) return <Loader2 className="mx-auto mt-24 animate-spin text-muted-foreground" />;
 
   const content = resume?.content_json as unknown as ResumeContent | undefined;
-  const name = (user?.user_metadata?.full_name as string | undefined) ?? user?.email?.split("@")[0] ?? "";
+  const name = (user?.user_metadata?.["full_name"] as string | undefined) ?? user?.email?.split("@")[0] ?? "";
   const header = { name, headline, contact: user?.email ?? null };
 
   const setStatus = async (status: Job["status"]) => {

@@ -66,11 +66,17 @@ function JobsPage() {
 
   const save = async () => {
     if (!draft || !user) return;
-    if (!draft.title.trim()) return toast.error("The job needs a title.");
+    if (!draft.title.trim()) {
+      toast.error("The job needs a title.");
+      return;
+    }
     setBusy(true);
     const { error } = await supabase.from("jobs").insert({ ...draft, user_id: user.id });
     setBusy(false);
-    if (error) return toast.error(error.message);
+    if (error) {
+      toast.error(error.message);
+      return;
+    }
     close();
     load();
   };
