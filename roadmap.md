@@ -1,7 +1,7 @@
 # Work consultation
-- [ ] Add a guided single saved consultation with typing and browser dictation.
-- [ ] Offer editable, fact-grounded proposals without automatically changing career entries.
-- [ ] Verify signed-in consultation, persistence and laptop/mobile layouts.
+- [x] Add a guided single saved consultation with typing and browser dictation (live microphone recognition requires a supported browser).
+- [x] Offer editable, fact-grounded proposals without automatically changing career entries.
+- [x] Verify signed-in consultation, persistence, edited approval and laptop/mobile layouts.
 
 # Resume templates
 - [x] Add dedicated city/country fields and separate clear existing location metadata.

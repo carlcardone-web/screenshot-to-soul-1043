@@ -124,7 +124,7 @@ function ConsultationChat({ onSaved }: { onSaved: () => void }) {
   }, [load]);
 
   const send = async () => {
-    if (!text.trim() || generating || loading || loadError || busy) return;
+    if (!text.trim() || generating || loading || loadError || busy || editing !== null || confirmRestart) return;
     const answer = text.trim();
     dictation.stop();
     const prior = messages;

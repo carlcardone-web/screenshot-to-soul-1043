@@ -31,7 +31,7 @@ const blank = (): ProposedEntry => ({
   tags: [],
 });
 
-export function CareerEditor({ initialProposals = [] }: { initialProposals?: ProposedEntry[] }) {
+export function CareerEditor({ initialProposals = [], refreshKey = 0 }: { initialProposals?: ProposedEntry[]; refreshKey?: number }) {
   const { user } = useAuth();
   const parse = useServerFn(parseCv);
   const [entries, setEntries] = useState<Entry[]>([]);
@@ -50,7 +50,7 @@ export function CareerEditor({ initialProposals = [] }: { initialProposals?: Pro
   };
   useEffect(() => {
     load();
-  }, []);
+  }, [refreshKey]);
 
   const insert = async (e: ProposedEntry) => {
     if (!user) return;

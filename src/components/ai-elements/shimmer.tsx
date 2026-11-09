@@ -2,7 +2,7 @@
 
 import { cn } from "@/lib/utils";
 import type { MotionProps, MotionStyle } from "motion/react";
-import { motion } from "motion/react";
+import { motion, useReducedMotion } from "motion/react";
 import type { ElementType, JSX } from "react";
 import { memo, useMemo } from "react";
 
@@ -38,6 +38,7 @@ const ShimmerComponent = ({
   duration = 2,
   spread = 2,
 }: TextShimmerProps) => {
+  const reducedMotion = useReducedMotion();
   const MotionComponent = getMotionComponent(Component as keyof JSX.IntrinsicElements);
 
   const dynamicSpread = useMemo(() => (children?.length ?? 0) * spread, [children, spread]);
@@ -61,7 +62,7 @@ const ShimmerComponent = ({
       transition={{
         duration,
         ease: "linear",
-        repeat: Number.POSITIVE_INFINITY,
+        repeat: reducedMotion ? 0 : Number.POSITIVE_INFINITY,
       }}
     >
       {children}

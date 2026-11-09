@@ -33,7 +33,7 @@ function CareerPage() {
         <WorkConsultation onSaved={() => setRevision((r) => r + 1)} />
       </div>
       <PreferencesCard />
-      <CareerEditor key={revision} />
+      <CareerEditor refreshKey={revision} />
     </div>
   );
 }
