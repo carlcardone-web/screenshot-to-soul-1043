@@ -167,20 +167,7 @@ function Onboarding() {
           <p className="text-muted-foreground">
             Upload your CV or resumé and we'll suggest your details and career entries. You'll check every one before it's saved.
           </p>
-          <label className="flex cursor-pointer flex-col items-center gap-2 rounded-xl border border-dashed border-border bg-secondary px-6 py-12 text-center hover:border-primary">
-            <FileUp className="size-6 text-primary" />
-            <span className="font-medium">{file ? file.name : "Choose a file"}</span>
-            <span className="text-sm text-muted-foreground">PDF, Word (.docx) or text</span>
-            <input
-              type="file"
-              className="sr-only"
-              accept=".pdf,.docx,.txt,.md,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain"
-              onChange={(e) => {
-                setFile(e.target.files?.[0] ?? null);
-                setPasted("");
-              }}
-            />
-          </label>
+          <CvFileDrop file={file} onFile={(f) => { setFile(f); if (f) setPasted(""); }} />
           <div className="flex items-center gap-3 text-xs text-muted-foreground">
             <span className="h-px flex-1 bg-border" /> or paste the text <span className="h-px flex-1 bg-border" />
           </div>
