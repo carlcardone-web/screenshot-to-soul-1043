@@ -234,7 +234,7 @@ export function CareerEditor({ initialProposals = [] }: { initialProposals?: Pro
       {loading ? (
         <Loader2 className="mx-auto animate-spin text-muted-foreground" />
       ) : entries.length === 0 && editing !== "new" ? (
-        <p className="py-6 text-center text-muted-foreground">No entries yet. Add one or paste your CV.</p>
+        <p className="py-6 text-center text-muted-foreground">No entries yet. Add one or upload your CV.</p>
       ) : (
         <ul className="divide-y divide-border rounded-xl border border-border">
           {entries.map((e) =>
@@ -278,14 +278,18 @@ export function CareerEditor({ initialProposals = [] }: { initialProposals?: Pro
         />
       )}
 
-      {pasteOpen ? (
+      {importOpen ? (
         <div className="space-y-3">
-          <Textarea rows={10} value={paste} onChange={(e) => setPaste(e.target.value)} placeholder="Paste your current CV text here" />
+          <CvFileDrop file={file} onFile={(f) => { setFile(f); if (f) setPaste(""); }} />
+          <div className="flex items-center gap-3 text-xs text-muted-foreground">
+            <span className="h-px flex-1 bg-border" /> or paste the text <span className="h-px flex-1 bg-border" />
+          </div>
+          <Textarea rows={10} value={paste} onChange={(e) => { setPaste(e.target.value); setFile(null); }} placeholder="Paste your current CV text here" />
           <div className="flex justify-end gap-2">
-            <Button variant="ghost" onClick={() => setPasteOpen(false)}>Cancel</Button>
-            <Button onClick={runParse} disabled={parsing}>
+            <Button variant="ghost" onClick={() => { setImportOpen(false); setFile(null); }}>Cancel</Button>
+            <Button onClick={runParse} disabled={parsing || (!file && !paste.trim())}>
               {parsing ? <Loader2 className="animate-spin" /> : <Check />}
-              Propose entries
+              {parsing ? "Reading your CV…" : "Propose entries"}
             </Button>
           </div>
           <p className="text-sm text-muted-foreground">You'll confirm each entry before anything is saved.</p>
@@ -293,7 +297,14 @@ export function CareerEditor({ initialProposals = [] }: { initialProposals?: Pro
       ) : (
         <div className="flex gap-2">
           <Button variant="outline" onClick={() => setEditing("new")} disabled={editing === "new"}><Plus /> Add entry</Button>
-          <Button variant="ghost" onClick={() => setPasteOpen(true)}>Paste CV</Button>
+          <Button
+            variant="ghost"
+            onClick={() => setImportOpen(true)}
+            disabled={proposals.length > 0}
+            title={proposals.length > 0 ? "Confirm or discard the entries you're checking first" : undefined}
+          >
+            Upload or paste CV
+          </Button>
         </div>
       )}
     </div>
