@@ -8,6 +8,13 @@
       "when": 1794227337968,
       "tag": "0000_migration",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1794230705517,
+      "tag": "0001_career_entry_city_country",
+      "breakpoints": true
     }
   ]
 }

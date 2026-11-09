@@ -16,6 +16,8 @@ export type Database = {
     Tables: {
       career_entries: {
         Row: {
+          city: string | null
+          country: string | null
           created_at: string
           description: string | null
           id: string
@@ -30,6 +32,8 @@ export type Database = {
           user_id: string
         }
         Insert: {
+          city?: string | null
+          country?: string | null
           created_at?: string
           description?: string | null
           id?: string
@@ -44,6 +48,8 @@ export type Database = {
           user_id: string
         }
         Update: {
+          city?: string | null
+          country?: string | null
           created_at?: string
           description?: string | null
           id?: string
