@@ -232,7 +232,7 @@ export async function exportDocx(r: ResumeContent, h: ExportHeader, jobTitle: st
         out.push(new Paragraph({
           children: gutterStyle
             ? [new TextRun({ text: `${group.period}\t`, size: 18, bold: true }), new TextRun({ text: group.source.title, bold: true })]
-            : [new TextRun({ text: group.source.title, bold: !sidebar, size: sidebar ? 24 : undefined }), ...(group.period ? [new TextRun({ text: `\t${elegant ? group.period.toUpperCase() : group.period}`, size: 18 })] : [])],
+            : [new TextRun({ text: group.source.title, bold: !sidebar, ...(sidebar ? { size: 24 } : {}) }), ...(group.period ? [new TextRun({ text: `\t${elegant ? group.period.toUpperCase() : group.period}`, size: 18 })] : [])],
           tabStops: [{ type: gutterStyle ? TabStopType.LEFT : TabStopType.RIGHT, position: tabPos }],
           keepNext: true, spacing: { before: 140, after: 40 },
         }));
