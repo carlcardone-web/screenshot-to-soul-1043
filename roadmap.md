@@ -11,7 +11,7 @@
 - [x] Test formatting rules and check signed-in previews and downloads.
 # Job page restructure
 - [x] Clarify how research papers differ from education and research roles.
-- [ ] Tailor career-entry forms by type and add Publications; awaiting plan approval.
+- [x] Tailor all seven career-entry forms and add Publications; verify saved facts and signed-in desktop/mobile editing.
 - [x] Move reusable preferences to Career; keep only job-specific notes per job.
 - [x] Structured posting breakdown, smarter link/paste reading, re-read for old jobs.
 - [x] Split job page into Job details, Resume, Cover letter and Notes tabs.

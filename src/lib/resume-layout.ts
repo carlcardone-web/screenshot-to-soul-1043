@@ -61,7 +61,7 @@ export function buildResumeLayout(content: ResumeContent, entries: ResumeSource[
         group = { source, period: source ? resumePeriod(source) : "", bullets: [] };
         groups.push(group);
       }
-      const publication = sources.length === 1 && sources[0]?.type === "publication" ? sources[0] : undefined;
+      const publication = /publication|paper|publikation/i.test(section.heading) && sources.length === 1 && sources[0]?.type === "publication" ? sources[0] : undefined;
       // Publication metadata is source-derived prose, never an employer header.
       const missingCitation = publication ? [publication.title, publication.publication_authors, publication.publication_venue, publication.publication_date, publication.publication_link].filter((value): value is string => Boolean(value) && !bullet.text.includes(value ?? "")) : [];
       const body = source ? separateHeader(bullet, source) : publication && missingCitation.length ? { ...bullet, text: `${missingCitation.join(" · ")}. ${bullet.text}` } : bullet;
