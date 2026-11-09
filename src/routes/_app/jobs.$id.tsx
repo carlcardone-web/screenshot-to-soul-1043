@@ -1,7 +1,7 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useMemo, useState } from "react";
-import { ArrowLeft, FileDown, Loader2, Sparkles, Trash2 } from "lucide-react";
+import { ArrowLeft, FileDown, Loader2, Sparkles, Trash2, ListFilter } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import type { Database } from "@/integrations/supabase/types";
@@ -15,6 +15,9 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/comp
 import { JOB_STATUSES, statusLabel } from "@/components/status-chip";
 import { ResumePreview } from "@/components/resume-preview";
 import { RESUME_TEMPLATES, resumeHeadline, type ResumeTemplate } from "@/lib/resume-layout";
+import { filterResumeForEntries } from "@/lib/resume-selection";
+import { groupCareerEntries } from "@/lib/career-groups";
+import { Checkbox } from "@/components/ui/checkbox";
 
 export const Route = createFileRoute("/_app/jobs/$id")({
   head: () => ({
@@ -44,6 +47,25 @@ function JobDetail() {
   const [resume, setResume] = useState<Resume | null>(null);
   const [busy, setBusy] = useState(false);
   const [template, setTemplate] = useState<ResumeTemplate>("classic");
+  const [selectionOpen, setSelectionOpen] = useState(false);
+  const [excludedIds, setExcludedIds] = useState<string[]>([]);
+  const [selectionReady, setSelectionReady] = useState(false);
+  const selectionKey = `pathfinder-resume-exclusions:${user?.id ?? ""}:${id}`;
+
+  useEffect(() => {
+    setSelectionReady(false);
+    try {
+      const saved: unknown = JSON.parse(localStorage.getItem(selectionKey) ?? "[]");
+      setExcludedIds(Array.isArray(saved) ? saved.filter((value): value is string => typeof value === "string") : []);
+    } catch { setExcludedIds([]); }
+    setSelectionReady(true);
+  }, [selectionKey]);
+
+  const changeExcluded = (ids: string[]) => {
+    setExcludedIds(ids);
+    localStorage.setItem(selectionKey, JSON.stringify(ids));
+  };
+  const selectedIds = entries.filter((entry) => !excludedIds.includes(entry.id)).map((entry) => entry.id);
 
   useEffect(() => {
     const saved = localStorage.getItem(`pathfinder-resume-template:${id}`);
@@ -72,7 +94,8 @@ function JobDetail() {
 
   if (!job) return <Loader2 className="mx-auto mt-24 animate-spin text-muted-foreground" />;
 
-  const content = resume?.content_json as unknown as ResumeContent | undefined;
+  const savedContent = resume?.content_json as unknown as ResumeContent | undefined;
+  const content = savedContent ? filterResumeForEntries(savedContent, selectedIds) : undefined;
   const name = (user?.user_metadata?.["full_name"] as string | undefined) ?? user?.email?.split("@")[0] ?? "";
   const header = { name, headline: resumeHeadline(job.title), contact: user?.email ?? null };
 
@@ -85,7 +108,7 @@ function JobDetail() {
   const run = async () => {
     setBusy(true);
     try {
-      const r = await generate({ data: { jobId: job.id } });
+      const r = await generate({ data: { jobId: job.id, selectedEntryIds: selectedIds } });
       setResume(r);
       const removed = (r.content_json as unknown as ResumeContent).removed?.length ?? 0;
       toast.success(removed ? `Resume ready. ${removed} line(s) removed as unsupported.` : "Resume ready.");
@@ -128,14 +151,40 @@ function JobDetail() {
               </Select>
             </div>
           </div>
-          <div className="flex gap-2">
-            <Button onClick={run} disabled={busy}>
+          <div className="flex flex-wrap gap-2">
+            <Button onClick={run} disabled={busy || !selectionReady || selectedIds.length === 0}>
               {busy ? <Loader2 className="animate-spin" /> : <Sparkles />}
               {resume ? "Regenerate resume" : "Generate resume"}
+            </Button>
+            <Button variant="outline" onClick={() => setSelectionOpen((open) => !open)} aria-expanded={selectionOpen} disabled={busy || !selectionReady}>
+              <ListFilter /> Choose entries <span className="text-muted-foreground">{selectedIds.length}/{entries.length}</span>
             </Button>
             <Button variant="ghost" onClick={del} aria-label="Delete job"><Trash2 /></Button>
           </div>
         </section>
+
+        {selectionOpen && (
+          <section aria-label="Entries for this role" className="space-y-4 border-y border-border py-5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h3 className="font-medium">Entries for this role</h3>
+              <div className="flex gap-1">
+                <Button variant="ghost" size="sm" onClick={() => changeExcluded([])} disabled={busy}>Select all</Button>
+                <Button variant="ghost" size="sm" onClick={() => changeExcluded(entries.map((entry) => entry.id))} disabled={busy}>Clear selection</Button>
+              </div>
+            </div>
+            {groupCareerEntries(entries).map((group) => (
+              <fieldset key={group.type} className="space-y-2">
+                <legend className="mb-2 text-sm font-medium text-muted-foreground">{group.label}</legend>
+                {group.entries.map((entry) => (
+                  <label key={entry.id} className="flex cursor-pointer items-start gap-3 py-1">
+                    <Checkbox className="mt-1 shrink-0" aria-label={`Include ${entry.title}`} checked={!excludedIds.includes(entry.id)} disabled={busy} onCheckedChange={(checked) => changeExcluded(checked === true ? excludedIds.filter((value) => value !== entry.id) : [...new Set([...excludedIds, entry.id])])} />
+                    <span className="min-w-0 text-sm"><span className="block break-words font-medium">{entry.title}</span><span className="block text-muted-foreground">{[entry.organisation, [entry.period_start, entry.period_end].filter(Boolean).join(" – ")].filter(Boolean).join(" · ")}</span></span>
+                  </label>
+                ))}
+              </fieldset>
+            ))}
+          </section>
+        )}
 
         <div className="grid gap-8 lg:-mx-24 lg:grid-cols-[1fr_2fr]">
           <section className="space-y-3">
@@ -158,8 +207,8 @@ function JobDetail() {
               </h3>
               {content && (
                 <div className="flex gap-1">
-                  <Button size="sm" variant="ghost" onClick={() => exportPdf(content, header, job.title, template, entries).catch(() => toast.error("Couldn't export the PDF. Please try again."))}><FileDown /> PDF</Button>
-                  <Button size="sm" variant="ghost" onClick={() => exportDocx(content, header, job.title, template, entries).catch(() => toast.error("Couldn't export the Word document. Please try again."))}><FileDown /> DOCX</Button>
+                  <Button size="sm" variant="ghost" disabled={selectedIds.length === 0 || !selectionReady} onClick={() => exportPdf(content, header, job.title, template, entries).catch(() => toast.error("Couldn't export the PDF. Please try again."))}><FileDown /> PDF</Button>
+                  <Button size="sm" variant="ghost" disabled={selectedIds.length === 0 || !selectionReady} onClick={() => exportDocx(content, header, job.title, template, entries).catch(() => toast.error("Couldn't export the Word document. Please try again."))}><FileDown /> DOCX</Button>
                 </div>
               )}
             </div>
