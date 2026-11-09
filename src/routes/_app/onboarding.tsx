@@ -1,6 +1,6 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { FileUp, Loader2 } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import { useServerFn } from "@tanstack/react-start";
 import { parseCv, type ProposedEntry } from "@/lib/ai.functions";
 import { readCvFile } from "@/lib/read-file";
@@ -15,6 +15,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { TagInput } from "@/components/tag-input";
 import { CareerEditor } from "@/components/career-editor";
+import { CvFileDrop } from "@/components/cv-upload";
 
 export const Route = createFileRoute("/_app/onboarding")({
   head: () => ({

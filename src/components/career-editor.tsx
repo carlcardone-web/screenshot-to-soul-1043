@@ -6,6 +6,8 @@ import { supabase } from "@/integrations/supabase/client";
 import type { Database } from "@/integrations/supabase/types";
 import { useAuth } from "@/lib/auth";
 import { parseCv, type ProposedEntry } from "@/lib/ai.functions";
+import { readCvFile } from "@/lib/read-file";
+import { CvFileDrop } from "@/components/cv-upload";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
