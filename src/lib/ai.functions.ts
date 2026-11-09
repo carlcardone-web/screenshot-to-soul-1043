@@ -3,6 +3,7 @@ import { generateResponse, GatewayError } from "@lovable.dev/ai-gateway";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { validateResume, type ResumeContent, type ResumeSection } from "@/lib/resume";
 import { selectResumeEntries } from "@/lib/resume-selection";
+import { careerEvidence, type CareerDraft } from "@/lib/career-fields";
 import { separateCareerLocation } from "@/lib/career-location";
 import { jobPostingFromHtml } from "@/lib/job-posting";
 import { compareLogistics, fitHashInputs, validateFit, type FitContent } from "@/lib/fit";
@@ -55,18 +56,7 @@ export type ParsedProfile = {
   summary: string | null;
 };
 
-export type ProposedEntry = {
-  type: "role" | "achievement" | "education" | "skill" | "tool" | "certification";
-  title: string;
-  organisation: string | null;
-  city: string | null;
-  country: string | null;
-  period_start: string | null;
-  period_end: string | null;
-  description: string | null;
-  metric: string | null;
-  tags: string[];
-};
+export type ProposedEntry = CareerDraft;
 
 export const parseCv = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
@@ -76,7 +66,7 @@ export const parseCv = createServerFn({ method: "POST" })
   })
   .handler(async ({ data }) => {
     const out = await askJson<{ profile: ParsedProfile; entries: ProposedEntry[] }>(
-      "You split a CV into discrete career entries. Copy facts exactly as written. Never invent employers, dates, numbers or tools. Use null when a field is absent. Every entry has separate city and country fields: copy only its explicitly stated location, preserving stated region/state with the city. Never infer country from city, employer, or the profile location. Location metadata must not be repeated in title, organisation, description, metric or tags. Description contains actual responsibilities or accomplishments only; preserve geographic mentions that are substantive work facts, such as markets served. One entry per role, per notable achievement (with its number in metric), per degree, per certification; group skills and tools as individual short entries. Also fill profile: headline (as written, or the most recent title), current_role, years_experience (only if stated or clearly computable from dates, else null), location, languages, summary (max 2 lines, from the CV's own words).",
+      "You split a CV into discrete career entries. Copy facts exactly as written. Never invent employers, dates, numbers or tools. Use null when a field is absent. Every entry has separate city and country fields: copy only its explicitly stated location, preserving stated region/state with the city. Never infer country from city, employer, or the profile location. Location metadata must not be repeated in title, organisation, description, metric or tags. Description contains actual responsibilities or accomplishments only; preserve geographic mentions that are substantive work facts, such as markets served. One entry per role, per notable achievement (with its number in metric), per degree, per certification, per explicitly identified authored or co-authored publication; publications use title for the paper name, description for the applicant contribution, and publication_authors, publication_venue, publication_date and publication_link for explicitly stated bibliographic metadata (null otherwise). Do not infer authorship from lab employment or turn training into certification. Keep thesis work under education unless explicitly listed as a publication. group skills and tools as individual short entries. Also fill profile: headline (as written, or the most recent title), current_role, years_experience (only if stated or clearly computable from dates, else null), location, languages, summary (max 2 lines, from the CV's own words).",
       data.text,
       "career_entries",
       {
@@ -102,9 +92,9 @@ export const parseCv = createServerFn({ method: "POST" })
             items: {
               type: "object",
               additionalProperties: false,
-              required: ["type", "title", "organisation", "city", "country", "period_start", "period_end", "description", "metric", "tags"],
+              required: ["type", "title", "organisation", "city", "country", "period_start", "period_end", "description", "metric", "tags", "publication_authors", "publication_venue", "publication_date", "publication_link"],
               properties: {
-                type: { type: "string", enum: ["role", "achievement", "education", "skill", "tool", "certification"] },
+                type: { type: "string", enum: ["role", "achievement", "education", "skill", "tool", "certification", "publication"] },
                 title: str,
                 organisation: nstr,
                 city: nstr,
@@ -114,6 +104,7 @@ export const parseCv = createServerFn({ method: "POST" })
                 description: nstr,
                 metric: nstr,
                 tags: strArr,
+                publication_authors: nstr, publication_venue: nstr, publication_date: nstr, publication_link: nstr,
               },
             },
           },
@@ -281,7 +272,7 @@ export const analyzeFit = createServerFn({ method: "POST" })
       JSON.stringify({
         job: { title: job.title, company: job.company, must_haves: must, nice_to_haves: job.nice_to_haves, responsibilities: job.responsibilities, company_values: job.company_values },
         preferences: prefs ? { pitch: prefs.pitch, emphasis_themes: prefs.emphasis_themes } : null,
-        career_entries: list.map((e) => ({ id: e.id, type: e.type, title: e.title, organisation: e.organisation, period: [e.period_start, e.period_end].filter(Boolean).join(" – ") || null, description: e.description, metric: e.metric, tags: e.tags })),
+        career_entries: list.map(careerEvidence),
       }),
       "fit",
       {
@@ -323,16 +314,7 @@ export const generateResume = createServerFn({ method: "POST" })
     const entries = selectResumeEntries(allEntries ?? [], data.selectedEntryIds);
     if (!entries.length) throw new Error("Select at least one career entry for this role.");
 
-    const entryPayload = entries.map((e) => ({
-      id: e.id,
-      type: e.type,
-      title: e.title,
-      organisation: e.organisation,
-      period: [e.period_start, e.period_end].filter(Boolean).join(" – ") || null,
-      description: e.description,
-      metric: e.metric,
-      tags: e.tags,
-    }));
+    const entryPayload = entries.map(careerEvidence);
 
     const raw = await askJson<{ summary: { text: string; source_entry_ids: string[] }; sections: ResumeSection[] }>(
       [
@@ -342,8 +324,9 @@ export const generateResume = createServerFn({ method: "POST" })
         "- Never introduce any fact, number, tool, employer, title or date that does not appear in the cited entries.",
         "- Every bullet MUST list source_entry_ids: the exact ids of the entries it is based on.",
         "- If you cannot support a point with an entry, leave it out.",
-        "Use standard ATS headings such as Experience, Achievements, Education, Skills, Certifications.",
+        "Use standard ATS headings such as Experience, Achievements, Education, Skills, Certifications, Publications.",
         "In Experience, start bullets for a role with the role title, organisation and period as written in the entry.",
+        "Publications: cite a single publication entry per bullet. Include its supplied bibliographic metadata and contribution only. Never treat its journal as an employer or infer authorship or responsibilities from its title.",
         "Summary: 1–2 sentences, also cited.",
       ].join("\n"),
       JSON.stringify({

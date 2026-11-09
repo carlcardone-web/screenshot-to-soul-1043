@@ -9,17 +9,14 @@ import { parseCv, type ProposedEntry } from "@/lib/ai.functions";
 import { readCvFile } from "@/lib/read-file";
 import { CvFileDrop } from "@/components/cv-upload";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { Label } from "@/components/ui/label";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { TagInput } from "@/components/tag-input";
 import { CAREER_TYPE_LABELS, groupCareerEntries, sortCareerEntries } from "@/lib/career-groups";
 import { separateCareerLocation } from "@/lib/career-location";
+import { CareerEntryForm } from "@/components/career-entry-form";
+import { publicationCitation } from "@/lib/career-fields";
 
 type Entry = Database["public"]["Tables"]["career_entries"]["Row"];
-type EntryType = Database["public"]["Enums"]["career_entry_type"];
-const TYPES: EntryType[] = ["role", "achievement", "education", "skill", "tool", "certification"];
+
 
 const blank = (): ProposedEntry => ({
   type: "role",
@@ -33,104 +30,6 @@ const blank = (): ProposedEntry => ({
   metric: null,
   tags: [],
 });
-
-function EntryForm({
-  initial,
-  onSave,
-  onCancel,
-  saveLabel = "Save",
-}: {
-  initial: ProposedEntry;
-  onSave: (e: ProposedEntry) => Promise<void> | void;
-  onCancel: () => void;
-  saveLabel?: string;
-}) {
-  const [e, setE] = useState<ProposedEntry>(initial);
-  const [busy, setBusy] = useState(false);
-  const set = <K extends keyof ProposedEntry>(k: K, v: ProposedEntry[K]) => setE((p) => ({ ...p, [k]: v }));
-  const nul = (v: string) => (v.trim() ? v : null);
-  return (
-    <form
-      className="space-y-3 rounded-xl border border-border p-4 beam"
-      onSubmit={async (ev) => {
-        ev.preventDefault();
-        if (!e.title.trim()) {
-          toast.error("Give the entry a title.");
-          return;
-        }
-        setBusy(true);
-        try {
-          await onSave(separateCareerLocation(e));
-        } finally {
-          setBusy(false);
-        }
-      }}
-    >
-      <div className="grid grid-cols-3 gap-3">
-        <div className="space-y-1.5">
-          <Label>Type</Label>
-          <Select value={e.type} onValueChange={(v) => set("type", v as EntryType)}>
-            <SelectTrigger><SelectValue /></SelectTrigger>
-            <SelectContent>
-              {TYPES.map((t) => (
-                <SelectItem key={t} value={t}>{t.charAt(0).toUpperCase() + t.slice(1)}</SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
-        <div className="col-span-2 space-y-1.5">
-          <Label>Title</Label>
-          <Input value={e.title} onChange={(v) => set("title", v.target.value)} placeholder="Senior product designer" />
-        </div>
-      </div>
-      <div className="grid grid-cols-3 gap-3">
-        <div className="space-y-1.5">
-          <Label>Organisation</Label>
-          <Input value={e.organisation ?? ""} onChange={(v) => set("organisation", nul(v.target.value))} />
-        </div>
-        <div className="space-y-1.5">
-          <Label>From</Label>
-          <Input value={e.period_start ?? ""} onChange={(v) => set("period_start", nul(v.target.value))} placeholder="2021" />
-        </div>
-        <div className="space-y-1.5">
-          <Label>To</Label>
-          <Input value={e.period_end ?? ""} onChange={(v) => set("period_end", nul(v.target.value))} placeholder="Present" />
-        </div>
-      </div>
-      <div className="space-y-1.5">
-        <Label>Description</Label>
-        <Textarea rows={2} value={e.description ?? ""} onChange={(v) => set("description", nul(v.target.value))} />
-      </div>
-      <div className="grid grid-cols-2 gap-3">
-        <div className="space-y-1.5">
-          <Label htmlFor="entry-city">City</Label>
-          <Input id="entry-city" value={e.city ?? ""} onChange={(v) => set("city", nul(v.target.value))} />
-        </div>
-        <div className="space-y-1.5">
-          <Label htmlFor="entry-country">Country</Label>
-          <Input id="entry-country" value={e.country ?? ""} onChange={(v) => set("country", nul(v.target.value))} />
-        </div>
-      </div>
-      <div className="grid grid-cols-2 gap-3">
-        <div className="space-y-1.5">
-          <Label>Metric</Label>
-          <Input value={e.metric ?? ""} onChange={(v) => set("metric", nul(v.target.value))} placeholder="+18% conversion" />
-        </div>
-        <div className="space-y-1.5">
-          <Label>Tags</Label>
-          <TagInput value={e.tags} onChange={(t) => set("tags", t)} />
-        </div>
-      </div>
-      <div className="flex justify-end gap-2">
-        <Button type="button" variant="ghost" onClick={onCancel}>Cancel</Button>
-        <Button type="submit" disabled={busy}>
-          {busy && <Loader2 className="animate-spin" />}
-          {saveLabel}
-        </Button>
-      </div>
-    </form>
-  );
-}
 
 export function CareerEditor({ initialProposals = [] }: { initialProposals?: ProposedEntry[] }) {
   const { user } = useAuth();
@@ -229,7 +128,7 @@ export function CareerEditor({ initialProposals = [] }: { initialProposals?: Pro
               </section>
             ))}
           </div>
-          <EntryForm
+          <CareerEntryForm
             key={`${proposals.length}-${current.title}`}
             initial={current}
             saveLabel="Confirm and save"
@@ -268,7 +167,7 @@ export function CareerEditor({ initialProposals = [] }: { initialProposals?: Pro
           {group.entries.map((e) =>
             editing === e.id ? (
               <li key={e.id} className="p-2">
-                <EntryForm initial={e} onSave={async (v) => {
+                <CareerEntryForm initial={e} onSave={async (v) => {
                   await update(e.id, v);
                 }} onCancel={() => setEditing(null)} />
               </li>
@@ -283,6 +182,7 @@ export function CareerEditor({ initialProposals = [] }: { initialProposals?: Pro
                   <div className="text-sm text-muted-foreground">
                     {[e.organisation, [e.city, e.country].filter(Boolean).join(", "), [e.period_start, e.period_end].filter(Boolean).join(" – ")].filter(Boolean).join(" · ")}
                   </div>
+                  {e.type === "publication" && <p className="mt-1 break-words text-sm text-muted-foreground">{publicationCitation({ ...e, title: "" })}</p>}
                   {e.description && <p className="mt-1 text-sm">{e.description}</p>}
                 </div>
                 <div className="flex shrink-0 gap-1 opacity-60 group-hover:opacity-100">
@@ -299,7 +199,7 @@ export function CareerEditor({ initialProposals = [] }: { initialProposals?: Pro
       )}
 
       {editing === "new" && (
-        <EntryForm
+        <CareerEntryForm
           initial={blank()}
           onSave={async (e) => {
             await insert(e);
