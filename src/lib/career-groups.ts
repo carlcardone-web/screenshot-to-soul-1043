@@ -2,7 +2,7 @@ import type { Database } from "@/integrations/supabase/types";
 
 type EntryType = Database["public"]["Enums"]["career_entry_type"];
 
-export const CAREER_TYPES: EntryType[] = ["role", "achievement", "education", "skill", "tool", "certification"];
+export const CAREER_TYPES: EntryType[] = ["role", "achievement", "education", "skill", "tool", "certification", "publication"];
 
 export const CAREER_TYPE_LABELS: Record<EntryType, string> = {
   role: "Roles",
@@ -11,6 +11,7 @@ export const CAREER_TYPE_LABELS: Record<EntryType, string> = {
   skill: "Skills",
   tool: "Tools",
   certification: "Certifications",
+  publication: "Publications",
 };
 
 export function groupCareerEntries<T extends { type: EntryType }>(entries: T[]) {
