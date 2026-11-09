@@ -3,7 +3,7 @@ import type { ResumeBullet, ResumeContent } from "@/lib/resume";
 
 export type ResumeTemplate = "classic" | "modern";
 export type ResumeSource = Pick<Database["public"]["Tables"]["career_entries"]["Row"], "id" | "type" | "title" | "organisation" | "period_start" | "period_end">;
-export type ResumeGroup = { source?: ResumeSource; period: string; bullets: ResumeBullet[] };
+export type ResumeGroup = { source?: ResumeSource | undefined; period: string; bullets: ResumeBullet[] };
 
 export const RESUME_TEMPLATES = {
   classic: { label: "Classic professional", font: "Georgia", pdfFont: "times", bodySize: 10.5, sectionGap: 12 },
