@@ -151,3 +151,28 @@
   max-width: 720px;
   padding-inline: 1.5rem;
 }
+
+.resume-sheet { background: var(--background); color: var(--foreground); border: 1px solid var(--border); padding: 36px; min-height: 760px; overflow-wrap: anywhere; font-size: 14px; line-height: 1.55; }
+.resume-classic { font-family: Georgia, "Times New Roman", serif; }
+.resume-modern { font-family: Arial, sans-serif; padding-block: 44px; }
+.resume-header { margin-bottom: 24px; }
+.resume-name { font-size: 28px; font-weight: 700; line-height: 1.2; }
+.resume-headline { margin-top: 7px; font-size: 14px; }
+.resume-contact { margin-top: 5px; font-size: 12px; color: var(--muted-foreground); }
+.resume-section { margin-top: 22px; }
+.resume-modern .resume-section { margin-top: 30px; }
+.resume-section-title { font-size: 14px; font-weight: 700; margin-bottom: 10px; }
+.resume-modern .resume-section-title { border-bottom: 1px solid var(--border); padding-bottom: 7px; }
+.resume-entry { margin-top: 16px; }
+.resume-entry-heading { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, auto); align-items: start; gap: 12px; margin-bottom: 6px; }
+.resume-role { font-size: 14px; font-weight: 700; }
+.resume-company { font-size: 13px; margin-top: 2px; }
+.resume-dates { font-size: 12px; text-align: right; max-width: 140px; }
+.resume-bullets { padding-left: 18px; }
+.resume-bullets li { list-style: disc outside; margin-top: 5px; }
+.resume-sheet p, .resume-sheet li { font-size: 13px; }
+@media (max-width: 640px) {
+  .resume-sheet { padding: 22px 18px; min-height: 600px; }
+  .resume-entry-heading { grid-template-columns: minmax(0, 1fr); gap: 3px; }
+  .resume-dates { text-align: left; max-width: none; }
+}

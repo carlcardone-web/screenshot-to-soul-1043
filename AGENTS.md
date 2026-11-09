@@ -34,3 +34,4 @@ use the editor.
 - Resume safeguard: every generated bullet is passed through `validateResume` in `src/lib/resume.ts` server-side before saving; keep it pure and covered by `src/test/resume-validate.test.ts`.
 - Signed-in pages sit under the client-only `_app` layout because the session lives in browser storage.
 - Use the pure career grouping helper for saved entries and import review ordering so type changes and all import formats share the same grouping rules.
+- Resume previews and exports share the pure resume-layout projection; company/title/date headers come only from cited career entries, and template choice is remembered per job in browser storage without changing generated content.

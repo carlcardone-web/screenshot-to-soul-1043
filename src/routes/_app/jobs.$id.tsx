@@ -13,6 +13,8 @@ import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { JOB_STATUSES, statusLabel } from "@/components/status-chip";
+import { ResumePreview } from "@/components/resume-preview";
+import { RESUME_TEMPLATES, type ResumeTemplate } from "@/lib/resume-layout";
 
 export const Route = createFileRoute("/_app/jobs/$id")({
   head: () => ({
@@ -42,6 +44,18 @@ function JobDetail() {
   const [resume, setResume] = useState<Resume | null>(null);
   const [headline, setHeadline] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [template, setTemplate] = useState<ResumeTemplate>("classic");
+
+  useEffect(() => {
+    const saved = localStorage.getItem(`pathfinder-resume-template:${id}`);
+    setTemplate(saved === "modern" ? "modern" : "classic");
+  }, [id]);
+
+  const selectTemplate = (value: string) => {
+    if (value !== "classic" && value !== "modern") return;
+    setTemplate(value);
+    localStorage.setItem(`pathfinder-resume-template:${id}`, value);
+  };
 
   useEffect(() => {
     Promise.all([
@@ -98,8 +112,8 @@ function JobDetail() {
         </Link>
 
         <section className="space-y-4">
-          <div className="flex items-start justify-between gap-4">
-            <div>
+          <div className="flex flex-wrap items-start justify-between gap-4">
+            <div className="min-w-0 flex-1 basis-60">
               <h1>{job.title}</h1>
               <p className="mt-1 text-muted-foreground">
                 {[job.company, job.team, job.location, job.level].filter(Boolean).join(" · ")}
@@ -126,7 +140,7 @@ function JobDetail() {
           </div>
         </section>
 
-        <div className="grid gap-8 md:-mx-24 md:grid-cols-[1fr_1.4fr]">
+        <div className="grid gap-8 lg:-mx-24 lg:grid-cols-[1fr_2fr]">
           <section className="space-y-3">
             <h3 className="text-sm font-medium uppercase tracking-wide text-muted-foreground">Requirements</h3>
             {job.requirements.length ? (
@@ -140,42 +154,31 @@ function JobDetail() {
             )}
           </section>
 
-          <section className="space-y-3">
-            <div className="flex items-center justify-between">
+          <section className="min-w-0 space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <h3 className="text-sm font-medium uppercase tracking-wide text-muted-foreground">
                 Resume {resume && <span className="normal-case">· v{resume.version}</span>}
               </h3>
               {content && (
                 <div className="flex gap-1">
-                  <Button size="sm" variant="ghost" onClick={() => exportPdf(content, header, job.title)}><FileDown /> PDF</Button>
-                  <Button size="sm" variant="ghost" onClick={() => exportDocx(content, header, job.title)}><FileDown /> DOCX</Button>
+                  <Button size="sm" variant="ghost" onClick={() => exportPdf(content, header, job.title, template, entries).catch(() => toast.error("Couldn't export the PDF. Please try again."))}><FileDown /> PDF</Button>
+                  <Button size="sm" variant="ghost" onClick={() => exportDocx(content, header, job.title, template, entries).catch(() => toast.error("Couldn't export the Word document. Please try again."))}><FileDown /> DOCX</Button>
                 </div>
               )}
             </div>
+            <Select value={template} onValueChange={selectTemplate}>
+              <SelectTrigger aria-label="Resume template"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                {Object.entries(RESUME_TEMPLATES).map(([value, config]) => <SelectItem key={value} value={value}>{config.label}</SelectItem>)}
+              </SelectContent>
+            </Select>
             {!content ? (
               <div className="rounded-xl border border-dashed border-border px-6 py-12 text-center text-sm text-muted-foreground">
                 Generate a resume tailored to this job. Every line will point to one of your career entries.
               </div>
             ) : (
-              <div className="space-y-6 rounded-xl border border-border p-6">
-                <div>
-                  <div className="text-lg font-medium">{header.name}</div>
-                  {headline && <div className="text-sm text-muted-foreground">{headline}</div>}
-                </div>
-                {content.summary && (
-                  <div className="space-y-1.5">
-                    <div className="text-sm font-semibold">Summary</div>
-                    <SourcedLine bullet={content.summary} byId={byId} plain />
-                  </div>
-                )}
-                {content.sections.map((s) => (
-                  <div key={s.heading} className="space-y-1.5">
-                    <div className="text-sm font-semibold">{s.heading}</div>
-                    <ul className="space-y-1">
-                      {s.bullets.map((b, i) => (<SourcedLine key={i} bullet={b} byId={byId} />))}
-                    </ul>
-                  </div>
-                ))}
+              <>
+                <ResumePreview content={content} header={header} entries={entries} template={template} renderBullet={(bullet, plain) => <SourcedLine bullet={bullet} byId={byId} plain={plain ?? false} />} />
                 {content.removed?.length > 0 && (
                   <div className="space-y-1.5 border-t border-border pt-4">
                     {content.removed.map((r, i) => (
@@ -186,7 +189,7 @@ function JobDetail() {
                     ))}
                   </div>
                 )}
-              </div>
+              </>
             )}
           </section>
         </div>

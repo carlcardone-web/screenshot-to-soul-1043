@@ -1,0 +1,50 @@
+import type { Database } from "@/integrations/supabase/types";
+import type { ResumeBullet, ResumeContent } from "@/lib/resume";
+
+export type ResumeTemplate = "classic" | "modern";
+export type ResumeSource = Pick<Database["public"]["Tables"]["career_entries"]["Row"], "id" | "type" | "title" | "organisation" | "period_start" | "period_end">;
+export type ResumeGroup = { source?: ResumeSource | undefined; period: string; bullets: ResumeBullet[] };
+
+export const RESUME_TEMPLATES = {
+  classic: { label: "Classic professional", font: "Georgia", pdfFont: "times", bodySize: 10.5, sectionGap: 12 },
+  modern: { label: "Modern minimal", font: "Arial", pdfFont: "helvetica", bodySize: 10.5, sectionGap: 18 },
+} as const;
+
+export function resumePeriod(source: ResumeSource): string {
+  // Preserve user-provided dates; never infer a missing end date as Present.
+  return [source.period_start, source.period_end].filter(Boolean).join(" – ");
+}
+
+function separateHeader(bullet: ResumeBullet, source: ResumeSource): ResumeBullet {
+  let text = bullet.text.trim();
+  const fields = [source.title, source.organisation, resumePeriod(source)].filter((field): field is string => Boolean(field));
+  if (!text.toLowerCase().startsWith(source.title.toLowerCase())) return bullet;
+  for (const field of fields) {
+    if (!text.toLowerCase().startsWith(field.toLowerCase())) break;
+    const remainder = text.slice(field.length);
+    if (remainder && !/^[\s,;:|.()\-–—]/.test(remainder)) break;
+    text = remainder.replace(/^[\s,;:|.()\-–—]+/, "").trim();
+  }
+  return { ...bullet, text };
+}
+
+export function buildResumeLayout(content: ResumeContent, entries: ResumeSource[]) {
+  const byId = new Map(entries.map((entry) => [entry.id, entry]));
+  return content.sections.map((section) => {
+    const groups: ResumeGroup[] = [];
+    for (const bullet of section.bullets) {
+      const sources = bullet.source_entry_ids.map((id) => byId.get(id)).filter((source): source is ResumeSource => Boolean(source));
+      const structured = sources.filter((source) => ["role", "education", "certification"].includes(source.type));
+      // Do not assign a multi-role bullet to one employer, or guess employers for achievements.
+      const source = structured.length === 1 ? structured[0] : undefined;
+      let group = groups.find((item) => item.source?.id === source?.id);
+      if (!group) {
+        group = { source, period: source ? resumePeriod(source) : "", bullets: [] };
+        groups.push(group);
+      }
+      const body = source ? separateHeader(bullet, source) : bullet;
+      if (body.text) group.bullets.push(body);
+    }
+    return { heading: section.heading, groups };
+  });
+}
