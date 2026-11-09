@@ -19,6 +19,7 @@ const STATUS: Record<FitStatus, { label: string; cls: string }> = {
   demonstrated: { label: "Demonstrated", cls: "border-primary/40 text-primary" },
   transferable: { label: "Transferable", cls: "border-gold text-gold-foreground" },
   not_found: { label: "Not found in your entries", cls: "border-border text-muted-foreground" },
+  motivation: { label: "Motivation & personality", cls: "border-border text-foreground" },
 };
 const LOGI: Record<LogisticsRow["result"], string> = { match: "Matches", conflict: "Conflict", not_stated: "Not stated" };
 
@@ -49,7 +50,7 @@ export function JobFit({ job, entries }: { job: Job; entries: Entry[] }) {
   };
 
   const count = (kind: "must" | "nice") => {
-    const rs = content?.requirements.filter((r) => r.kind === kind) ?? [];
+    const rs = content?.requirements.filter((r) => r.kind === kind && r.status !== "motivation") ?? [];
     if (!rs.length) return null;
     const n = (s: FitStatus) => rs.filter((r) => r.status === s).length;
     return `${kind === "must" ? "Must-haves" : "Nice-to-haves"}: ${n("demonstrated")} demonstrated, ${n("transferable")} transferable, ${n("not_found")} not found`;
@@ -91,7 +92,7 @@ export function JobFit({ job, entries }: { job: Job; entries: Entry[] }) {
             <h3 className="text-sm font-medium uppercase tracking-wide text-muted-foreground">Requirements check</h3>
             {[count("must"), count("nice")].filter(Boolean).map((c) => <p key={c} className="text-sm text-muted-foreground">{c}</p>)}
             <div className="grid gap-3">
-              {(["demonstrated", "transferable", "not_found"] as const).map((s) => {
+              {(["demonstrated", "transferable", "not_found", "motivation"] as const).map((s) => {
                 const rs = content.requirements.filter((r) => r.status === s).sort((a, b) => (a.kind === b.kind ? 0 : a.kind === "must" ? -1 : 1));
                 if (!rs.length) return null;
                 return (
