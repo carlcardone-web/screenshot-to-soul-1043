@@ -1,4 +1,7 @@
 # Resume templates
+- [x] Add dedicated city/country fields and separate clear existing location metadata.
+- [x] Keep CV imports and saved entry edits location-aware; test and verify the signed-in flow.
+- [x] Explain current tags usage.
 - [x] Add job-specific entry inclusion controls for preview, export and generation.
 - [x] Test selection rules and verify signed-in entry selection persists.
 - [x] Add reference-inspired Contemporary template to preview and exports.

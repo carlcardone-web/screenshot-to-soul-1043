@@ -3,6 +3,7 @@ import { generateResponse, GatewayError } from "@lovable.dev/ai-gateway";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { validateResume, type ResumeContent, type ResumeSection } from "@/lib/resume";
 import { selectResumeEntries } from "@/lib/resume-selection";
+import { separateCareerLocation } from "@/lib/career-location";
 
 const MODEL = "openai/gpt-6-astra" as const;
 
@@ -56,6 +57,8 @@ export type ProposedEntry = {
   type: "role" | "achievement" | "education" | "skill" | "tool" | "certification";
   title: string;
   organisation: string | null;
+  city: string | null;
+  country: string | null;
   period_start: string | null;
   period_end: string | null;
   description: string | null;
@@ -71,7 +74,7 @@ export const parseCv = createServerFn({ method: "POST" })
   })
   .handler(async ({ data }) => {
     const out = await askJson<{ profile: ParsedProfile; entries: ProposedEntry[] }>(
-      "You split a CV into discrete career entries. Copy facts exactly as written. Never invent employers, dates, numbers or tools. Use null when a field is absent. One entry per role, per notable achievement (with its number in metric), per degree, per certification; group skills and tools as individual short entries. Also fill profile: headline (as written, or the most recent title), current_role, years_experience (only if stated or clearly computable from dates, else null), location, languages, summary (max 2 lines, from the CV's own words).",
+      "You split a CV into discrete career entries. Copy facts exactly as written. Never invent employers, dates, numbers or tools. Use null when a field is absent. Every entry has separate city and country fields: copy only its explicitly stated location, preserving stated region/state with the city. Never infer country from city, employer, or the profile location. Location metadata must not be repeated in title, organisation, description, metric or tags. Description contains actual responsibilities or accomplishments only; preserve geographic mentions that are substantive work facts, such as markets served. One entry per role, per notable achievement (with its number in metric), per degree, per certification; group skills and tools as individual short entries. Also fill profile: headline (as written, or the most recent title), current_role, years_experience (only if stated or clearly computable from dates, else null), location, languages, summary (max 2 lines, from the CV's own words).",
       data.text,
       "career_entries",
       {
@@ -97,11 +100,13 @@ export const parseCv = createServerFn({ method: "POST" })
             items: {
               type: "object",
               additionalProperties: false,
-              required: ["type", "title", "organisation", "period_start", "period_end", "description", "metric", "tags"],
+              required: ["type", "title", "organisation", "city", "country", "period_start", "period_end", "description", "metric", "tags"],
               properties: {
                 type: { type: "string", enum: ["role", "achievement", "education", "skill", "tool", "certification"] },
                 title: str,
                 organisation: nstr,
+                city: nstr,
+                country: nstr,
                 period_start: nstr,
                 period_end: nstr,
                 description: nstr,
@@ -113,7 +118,7 @@ export const parseCv = createServerFn({ method: "POST" })
         },
       },
     );
-    return { profile: out.profile, entries: out.entries ?? [] };
+    return { profile: out.profile, entries: (out.entries ?? []).map(separateCareerLocation) };
   });
 
 // ---------- Job extraction ----------

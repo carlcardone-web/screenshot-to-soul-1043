@@ -15,6 +15,7 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { TagInput } from "@/components/tag-input";
 import { CAREER_TYPE_LABELS, groupCareerEntries, sortCareerEntries } from "@/lib/career-groups";
+import { separateCareerLocation } from "@/lib/career-location";
 
 type Entry = Database["public"]["Tables"]["career_entries"]["Row"];
 type EntryType = Database["public"]["Enums"]["career_entry_type"];
@@ -24,6 +25,8 @@ const blank = (): ProposedEntry => ({
   type: "role",
   title: "",
   organisation: null,
+  city: null,
+  country: null,
   period_start: null,
   period_end: null,
   description: null,
@@ -57,7 +60,7 @@ function EntryForm({
         }
         setBusy(true);
         try {
-          await onSave(e);
+          await onSave(separateCareerLocation(e));
         } finally {
           setBusy(false);
         }
@@ -97,6 +100,16 @@ function EntryForm({
       <div className="space-y-1.5">
         <Label>Description</Label>
         <Textarea rows={2} value={e.description ?? ""} onChange={(v) => set("description", nul(v.target.value))} />
+      </div>
+      <div className="grid grid-cols-2 gap-3">
+        <div className="space-y-1.5">
+          <Label htmlFor="entry-city">City</Label>
+          <Input id="entry-city" value={e.city ?? ""} onChange={(v) => set("city", nul(v.target.value))} />
+        </div>
+        <div className="space-y-1.5">
+          <Label htmlFor="entry-country">Country</Label>
+          <Input id="entry-country" value={e.country ?? ""} onChange={(v) => set("country", nul(v.target.value))} />
+        </div>
       </div>
       <div className="grid grid-cols-2 gap-3">
         <div className="space-y-1.5">
@@ -191,7 +204,7 @@ export function CareerEditor({ initialProposals = [] }: { initialProposals?: Pro
     const base = entries.at(-1)?.sort_order ?? 0;
     const rows = proposals
       .filter((p) => p.title.trim())
-      .map((p, i) => ({ ...p, user_id: user.id, sort_order: base + i + 1 }));
+      .map((p, i) => ({ ...separateCareerLocation(p), user_id: user.id, sort_order: base + i + 1 }));
     const { error } = await supabase.from("career_entries").insert(rows);
     if (error) return void toast.error(error.message);
     setProposals([]);
@@ -268,7 +281,7 @@ export function CareerEditor({ initialProposals = [] }: { initialProposals?: Pro
                   </div>
                   <div className="break-words font-medium">{e.title}</div>
                   <div className="text-sm text-muted-foreground">
-                    {[e.organisation, [e.period_start, e.period_end].filter(Boolean).join(" – ")].filter(Boolean).join(" · ")}
+                    {[e.organisation, [e.city, e.country].filter(Boolean).join(", "), [e.period_start, e.period_end].filter(Boolean).join(" – ")].filter(Boolean).join(" · ")}
                   </div>
                   {e.description && <p className="mt-1 text-sm">{e.description}</p>}
                 </div>
