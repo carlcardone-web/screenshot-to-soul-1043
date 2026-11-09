@@ -25,6 +25,10 @@ export type Database = {
           organisation: string | null
           period_end: string | null
           period_start: string | null
+          publication_authors: string | null
+          publication_date: string | null
+          publication_link: string | null
+          publication_venue: string | null
           sort_order: number
           tags: string[]
           title: string
@@ -41,6 +45,10 @@ export type Database = {
           organisation?: string | null
           period_end?: string | null
           period_start?: string | null
+          publication_authors?: string | null
+          publication_date?: string | null
+          publication_link?: string | null
+          publication_venue?: string | null
           sort_order?: number
           tags?: string[]
           title: string
@@ -57,6 +65,10 @@ export type Database = {
           organisation?: string | null
           period_end?: string | null
           period_start?: string | null
+          publication_authors?: string | null
+          publication_date?: string | null
+          publication_link?: string | null
+          publication_venue?: string | null
           sort_order?: number
           tags?: string[]
           title?: string
@@ -461,6 +473,7 @@ export type Database = {
         | "skill"
         | "tool"
         | "certification"
+        | "publication"
       job_status:
         | "saved"
         | "applied"
@@ -604,6 +617,7 @@ export const Constants = {
         "skill",
         "tool",
         "certification",
+        "publication",
       ],
       job_status: [
         "saved",
