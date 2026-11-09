@@ -137,7 +137,10 @@ export function CareerEditor() {
     if (!user) return;
     const sort_order = (entries.at(-1)?.sort_order ?? 0) + 1;
     const { error } = await supabase.from("career_entries").insert({ ...e, user_id: user.id, sort_order });
-    if (error) throw toast.error(error.message);
+    if (error) {
+      toast.error(error.message);
+      throw error;
+    }
     await load();
   };
 
