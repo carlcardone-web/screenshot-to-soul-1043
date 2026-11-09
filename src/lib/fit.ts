@@ -91,12 +91,12 @@ export function fitInputsHash(parts: unknown): string {
 
 export function fitHashInputs(
   job: { must_haves: string[]; nice_to_haves: string[]; responsibilities: string[]; work_style: string | null; location: string | null; salary_range: string | null; salary_target: string | null; posting_deadline: string | null; deadline: string | null },
-  entries: { id: string; title: string; description: string | null; metric: string | null; tags: string[] }[],
+  entries: { id: string; title: string; description: string | null; metric: string | null; tags: string[]; publication_authors?: string | null; publication_venue?: string | null; publication_date?: string | null; publication_link?: string | null }[],
   prefs: PrefsLike & { pitch?: string | null; emphasis_themes?: string[] } | null,
 ) {
   return fitInputsHash({
     j: [job.must_haves, job.nice_to_haves, job.responsibilities, job.work_style, job.location, job.salary_range, job.salary_target, job.posting_deadline, job.deadline],
-    e: [...entries].sort((a, b) => a.id.localeCompare(b.id)).map((e) => [e.id, e.title, e.description, e.metric, e.tags]),
+    e: [...entries].sort((a, b) => a.id.localeCompare(b.id)).map((e) => [e.id, e.title, e.description, e.metric, e.tags, e.publication_authors ?? null, e.publication_venue ?? null, e.publication_date ?? null, e.publication_link ?? null]),
     p: prefs ? [prefs.work_style, prefs.preferred_locations, prefs.salary_target, prefs.notice_period, prefs.pitch ?? null, prefs.emphasis_themes ?? []] : null,
   });
 }

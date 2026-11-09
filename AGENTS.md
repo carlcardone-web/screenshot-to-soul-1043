@@ -30,6 +30,8 @@ use the editor.
 <!-- LOVABLE:END -->
 
 ## Project rules
+- Career add/edit/import review shares the type-keyed career-fields configuration and CareerEntryForm; hidden nonempty fields remain editable and type switches preserve values to prevent data loss.
+- Publication bibliography stays in dedicated nullable career-entry fields and shared evidence/layout projections; journals are not employers and authorship is never inferred from research employment.
 - Career entry location metadata lives in city/country columns; use the pure career-location normalizer on imports and saves to remove exact duplicate headers without erasing geographic work facts.
 - AI calls (CV parsing, job extraction, resume generation) live in `src/lib/ai.functions.ts` as auth-protected server functions using the Lovable AI Gateway — the stack forbids new edge functions.
 - Resume safeguard: every generated bullet is passed through `validateResume` in `src/lib/resume.ts` server-side before saving; keep it pure and covered by `src/test/resume-validate.test.ts`.

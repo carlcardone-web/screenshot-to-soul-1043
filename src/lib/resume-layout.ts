@@ -1,8 +1,9 @@
 import type { Database } from "@/integrations/supabase/types";
 import type { ResumeBullet, ResumeContent } from "@/lib/resume";
+import { publicationCitation, type CareerDraft } from "@/lib/career-fields";
 
 export type ResumeTemplate = "classic" | "modern" | "contemporary" | "timeline" | "elegant" | "sidebar";
-export type ResumeSource = Pick<Database["public"]["Tables"]["career_entries"]["Row"], "id" | "type" | "title" | "organisation" | "period_start" | "period_end">;
+export type ResumeSource = Pick<Database["public"]["Tables"]["career_entries"]["Row"], "id" | "type" | "title" | "organisation" | "period_start" | "period_end"> & Partial<Pick<CareerDraft, "publication_authors" | "publication_venue" | "publication_date" | "publication_link">>;
 export type ResumeGroup = { source?: ResumeSource | undefined; period: string; bullets: ResumeBullet[] };
 
 export const RESUME_TEMPLATES = {
@@ -60,7 +61,10 @@ export function buildResumeLayout(content: ResumeContent, entries: ResumeSource[
         group = { source, period: source ? resumePeriod(source) : "", bullets: [] };
         groups.push(group);
       }
-      const body = source ? separateHeader(bullet, source) : bullet;
+      const publication = sources.length === 1 && sources[0]?.type === "publication" ? sources[0] : undefined;
+      // Publication metadata is source-derived prose, never an employer header.
+      const missingCitation = publication ? [publication.title, publication.publication_authors, publication.publication_venue, publication.publication_date, publication.publication_link].filter((value): value is string => Boolean(value) && !bullet.text.includes(value ?? "")) : [];
+      const body = source ? separateHeader(bullet, source) : publication && missingCitation.length ? { ...bullet, text: `${publicationCitation({ title: missingCitation[0] ?? "", publication_authors: missingCitation.slice(1).join(" · ") })}. ${bullet.text}` } : bullet;
       if (body.text) group.bullets.push(body);
     }
     return { heading: section.heading, groups };
