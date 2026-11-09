@@ -1,0 +1,2 @@
+ALTER TYPE public.career_entry_type ADD VALUE IF NOT EXISTS 'publication';
+ALTER TABLE public.career_entries ADD COLUMN publication_authors text, ADD COLUMN publication_venue text, ADD COLUMN publication_date text, ADD COLUMN publication_link text;
