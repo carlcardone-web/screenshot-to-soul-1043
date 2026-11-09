@@ -1,0 +1,265 @@
+import { useEffect, useState } from "react";
+import { useServerFn } from "@tanstack/react-start";
+import { Check, Loader2, Pencil, Plus, Trash2, X } from "lucide-react";
+import { toast } from "sonner";
+import { supabase } from "@/integrations/supabase/client";
+import type { Database } from "@/integrations/supabase/types";
+import { useAuth } from "@/lib/auth";
+import { parseCv, type ProposedEntry } from "@/lib/ai.functions";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { TagInput } from "@/components/tag-input";
+
+type Entry = Database["public"]["Tables"]["career_entries"]["Row"];
+type EntryType = Database["public"]["Enums"]["career_entry_type"];
+const TYPES: EntryType[] = ["role", "achievement", "education", "skill", "tool", "certification"];
+
+const blank = (): ProposedEntry => ({
+  type: "role",
+  title: "",
+  organisation: null,
+  period_start: null,
+  period_end: null,
+  description: null,
+  metric: null,
+  tags: [],
+});
+
+function EntryForm({
+  initial,
+  onSave,
+  onCancel,
+  saveLabel = "Save",
+}: {
+  initial: ProposedEntry;
+  onSave: (e: ProposedEntry) => Promise<void> | void;
+  onCancel: () => void;
+  saveLabel?: string;
+}) {
+  const [e, setE] = useState<ProposedEntry>(initial);
+  const [busy, setBusy] = useState(false);
+  const set = <K extends keyof ProposedEntry>(k: K, v: ProposedEntry[K]) => setE((p) => ({ ...p, [k]: v }));
+  const nul = (v: string) => (v.trim() ? v : null);
+  return (
+    <form
+      className="space-y-3 rounded-xl border border-border p-4"
+      onSubmit={async (ev) => {
+        ev.preventDefault();
+        if (!e.title.trim()) return toast.error("Give the entry a title.");
+        setBusy(true);
+        try {
+          await onSave(e);
+        } finally {
+          setBusy(false);
+        }
+      }}
+    >
+      <div className="grid grid-cols-3 gap-3">
+        <div className="space-y-1.5">
+          <Label>Type</Label>
+          <Select value={e.type} onValueChange={(v) => set("type", v as EntryType)}>
+            <SelectTrigger><SelectValue /></SelectTrigger>
+            <SelectContent>
+              {TYPES.map((t) => (
+                <SelectItem key={t} value={t}>{t.charAt(0).toUpperCase() + t.slice(1)}</SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+        <div className="col-span-2 space-y-1.5">
+          <Label>Title</Label>
+          <Input value={e.title} onChange={(v) => set("title", v.target.value)} placeholder="Senior product designer" />
+        </div>
+      </div>
+      <div className="grid grid-cols-3 gap-3">
+        <div className="space-y-1.5">
+          <Label>Organisation</Label>
+          <Input value={e.organisation ?? ""} onChange={(v) => set("organisation", nul(v.target.value))} />
+        </div>
+        <div className="space-y-1.5">
+          <Label>From</Label>
+          <Input value={e.period_start ?? ""} onChange={(v) => set("period_start", nul(v.target.value))} placeholder="2021" />
+        </div>
+        <div className="space-y-1.5">
+          <Label>To</Label>
+          <Input value={e.period_end ?? ""} onChange={(v) => set("period_end", nul(v.target.value))} placeholder="Present" />
+        </div>
+      </div>
+      <div className="space-y-1.5">
+        <Label>Description</Label>
+        <Textarea rows={2} value={e.description ?? ""} onChange={(v) => set("description", nul(v.target.value))} />
+      </div>
+      <div className="grid grid-cols-2 gap-3">
+        <div className="space-y-1.5">
+          <Label>Metric</Label>
+          <Input value={e.metric ?? ""} onChange={(v) => set("metric", nul(v.target.value))} placeholder="+18% conversion" />
+        </div>
+        <div className="space-y-1.5">
+          <Label>Tags</Label>
+          <TagInput value={e.tags} onChange={(t) => set("tags", t)} />
+        </div>
+      </div>
+      <div className="flex justify-end gap-2">
+        <Button type="button" variant="ghost" onClick={onCancel}>Cancel</Button>
+        <Button type="submit" disabled={busy}>
+          {busy && <Loader2 className="animate-spin" />}
+          {saveLabel}
+        </Button>
+      </div>
+    </form>
+  );
+}
+
+export function CareerEditor() {
+  const { user } = useAuth();
+  const parse = useServerFn(parseCv);
+  const [entries, setEntries] = useState<Entry[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [editing, setEditing] = useState<string | "new" | null>(null);
+  const [pasteOpen, setPasteOpen] = useState(false);
+  const [paste, setPaste] = useState("");
+  const [parsing, setParsing] = useState(false);
+  const [proposals, setProposals] = useState<ProposedEntry[]>([]);
+
+  const load = async () => {
+    const { data } = await supabase.from("career_entries").select("*").order("sort_order").order("created_at");
+    setEntries(data ?? []);
+    setLoading(false);
+  };
+  useEffect(() => {
+    load();
+  }, []);
+
+  const insert = async (e: ProposedEntry) => {
+    if (!user) return;
+    const sort_order = (entries.at(-1)?.sort_order ?? 0) + 1;
+    const { error } = await supabase.from("career_entries").insert({ ...e, user_id: user.id, sort_order });
+    if (error) throw toast.error(error.message);
+    await load();
+  };
+
+  const update = async (id: string, e: ProposedEntry) => {
+    const { error } = await supabase.from("career_entries").update(e).eq("id", id);
+    if (error) return toast.error(error.message);
+    setEditing(null);
+    await load();
+  };
+
+  const remove = async (id: string) => {
+    await supabase.from("career_entries").delete().eq("id", id);
+    await load();
+  };
+
+  const runParse = async () => {
+    setParsing(true);
+    try {
+      const res = await parse({ data: { text: paste } });
+      setProposals(res);
+      setPasteOpen(false);
+      setPaste("");
+      if (!res.length) toast("No entries found in that text.");
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Couldn't read that CV.");
+    } finally {
+      setParsing(false);
+    }
+  };
+
+  const current = proposals[0];
+
+  return (
+    <div className="space-y-6">
+      {current && (
+        <div className="space-y-3 rounded-xl border border-gold bg-gold-soft/40 p-4">
+          <div className="flex items-center justify-between text-sm">
+            <span className="font-medium">Confirm proposed entry</span>
+            <span className="text-muted-foreground">{proposals.length} left</span>
+          </div>
+          <EntryForm
+            key={`${proposals.length}-${current.title}`}
+            initial={current}
+            saveLabel="Confirm and save"
+            onSave={async (e) => {
+              await insert(e);
+              setProposals((p) => p.slice(1));
+            }}
+            onCancel={() => setProposals((p) => p.slice(1))}
+          />
+          <div className="flex justify-between">
+            <Button variant="ghost" size="sm" onClick={() => setProposals((p) => p.slice(1))}>
+              <X /> Skip
+            </Button>
+            <Button variant="ghost" size="sm" onClick={() => setProposals([])}>Discard all</Button>
+          </div>
+        </div>
+      )}
+
+      {loading ? (
+        <Loader2 className="mx-auto animate-spin text-muted-foreground" />
+      ) : entries.length === 0 && editing !== "new" ? (
+        <p className="py-6 text-center text-muted-foreground">No entries yet. Add one or paste your CV.</p>
+      ) : (
+        <ul className="divide-y divide-border rounded-xl border border-border">
+          {entries.map((e) =>
+            editing === e.id ? (
+              <li key={e.id} className="p-2">
+                <EntryForm initial={e} onSave={(v) => update(e.id, v)} onCancel={() => setEditing(null)} />
+              </li>
+            ) : (
+              <li key={e.id} className="group flex items-start justify-between gap-4 p-4">
+                <div className="min-w-0">
+                  <div className="flex items-center gap-2">
+                    <span className="text-xs uppercase tracking-wide text-muted-foreground">{e.type}</span>
+                    {e.metric && <span className="rounded-full bg-gold-soft px-2 text-xs text-gold-foreground">{e.metric}</span>}
+                  </div>
+                  <div className="font-medium">{e.title}</div>
+                  <div className="text-sm text-muted-foreground">
+                    {[e.organisation, [e.period_start, e.period_end].filter(Boolean).join(" – ")].filter(Boolean).join(" · ")}
+                  </div>
+                  {e.description && <p className="mt-1 text-sm">{e.description}</p>}
+                </div>
+                <div className="flex shrink-0 gap-1 opacity-60 group-hover:opacity-100">
+                  <Button size="icon" variant="ghost" aria-label="Edit" onClick={() => setEditing(e.id)}><Pencil /></Button>
+                  <Button size="icon" variant="ghost" aria-label="Delete" onClick={() => remove(e.id)}><Trash2 /></Button>
+                </div>
+              </li>
+            ),
+          )}
+        </ul>
+      )}
+
+      {editing === "new" && (
+        <EntryForm
+          initial={blank()}
+          onSave={async (e) => {
+            await insert(e);
+            setEditing(null);
+          }}
+          onCancel={() => setEditing(null)}
+        />
+      )}
+
+      {pasteOpen ? (
+        <div className="space-y-3">
+          <Textarea rows={10} value={paste} onChange={(e) => setPaste(e.target.value)} placeholder="Paste your current CV text here" />
+          <div className="flex justify-end gap-2">
+            <Button variant="ghost" onClick={() => setPasteOpen(false)}>Cancel</Button>
+            <Button onClick={runParse} disabled={parsing}>
+              {parsing ? <Loader2 className="animate-spin" /> : <Check />}
+              Propose entries
+            </Button>
+          </div>
+          <p className="text-sm text-muted-foreground">You'll confirm each entry before anything is saved.</p>
+        </div>
+      ) : (
+        <div className="flex gap-2">
+          <Button variant="outline" onClick={() => setEditing("new")} disabled={editing === "new"}><Plus /> Add entry</Button>
+          <Button variant="ghost" onClick={() => setPasteOpen(true)}>Paste CV</Button>
+        </div>
+      )}
+    </div>
+  );
+}
