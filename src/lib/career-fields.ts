@@ -3,7 +3,7 @@ import type { Database } from "@/integrations/supabase/types";
 export type CareerType = Database["public"]["Enums"]["career_entry_type"];
 export type CareerDraft = Pick<Database["public"]["Tables"]["career_entries"]["Row"], "type" | "title" | "organisation" | "city" | "country" | "period_start" | "period_end" | "description" | "metric" | "tags"> & Partial<Pick<Database["public"]["Tables"]["career_entries"]["Row"], "publication_authors" | "publication_venue" | "publication_date" | "publication_link">>;
 export type CareerField = Exclude<keyof CareerDraft, "type" | "tags">;
-type Field = { key: CareerField; label: string; placeholder?: string; multiline?: boolean };
+type Field = { key: CareerField; label: string; placeholder?: string | undefined; multiline?: boolean };
 const field = (key: CareerField, label: string, placeholder?: string, multiline = false): Field => ({ key, label, placeholder, multiline });
 const location = [field("city", "City"), field("country", "Country")];
 
