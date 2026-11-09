@@ -65,6 +65,98 @@ export type Database = {
         }
         Relationships: []
       }
+      cover_letters: {
+        Row: {
+          contact_id: string | null
+          content_json: Json
+          created_at: string
+          id: string
+          job_id: string
+          user_id: string
+          version: number
+        }
+        Insert: {
+          contact_id?: string | null
+          content_json: Json
+          created_at?: string
+          id?: string
+          job_id: string
+          user_id: string
+          version?: number
+        }
+        Update: {
+          contact_id?: string | null
+          content_json?: Json
+          created_at?: string
+          id?: string
+          job_id?: string
+          user_id?: string
+          version?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "cover_letters_contact_id_fkey"
+            columns: ["contact_id"]
+            isOneToOne: false
+            referencedRelation: "job_contacts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "cover_letters_job_id_fkey"
+            columns: ["job_id"]
+            isOneToOne: false
+            referencedRelation: "jobs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      job_contacts: {
+        Row: {
+          created_at: string
+          email: string | null
+          id: string
+          job_id: string
+          link: string | null
+          name: string
+          notes: string | null
+          relationship: string
+          role: string | null
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          email?: string | null
+          id?: string
+          job_id: string
+          link?: string | null
+          name: string
+          notes?: string | null
+          relationship?: string
+          role?: string | null
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          email?: string | null
+          id?: string
+          job_id?: string
+          link?: string | null
+          name?: string
+          notes?: string | null
+          relationship?: string
+          role?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "job_contacts_job_id_fkey"
+            columns: ["job_id"]
+            isOneToOne: false
+            referencedRelation: "jobs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       job_preferences: {
         Row: {
           created_at: string
@@ -113,13 +205,18 @@ export type Database = {
       jobs: {
         Row: {
           company: string | null
+          company_themes: string[]
           created_at: string
+          deadline: string | null
           description_text: string | null
           id: string
           level: string | null
           location: string | null
+          notes: string | null
           posted_at: string | null
+          referral_source: string | null
           requirements: string[]
+          salary_target: string | null
           source_url: string | null
           status: Database["public"]["Enums"]["job_status"]
           team: string | null
@@ -128,13 +225,18 @@ export type Database = {
         }
         Insert: {
           company?: string | null
+          company_themes?: string[]
           created_at?: string
+          deadline?: string | null
           description_text?: string | null
           id?: string
           level?: string | null
           location?: string | null
+          notes?: string | null
           posted_at?: string | null
+          referral_source?: string | null
           requirements?: string[]
+          salary_target?: string | null
           source_url?: string | null
           status?: Database["public"]["Enums"]["job_status"]
           team?: string | null
@@ -143,13 +245,18 @@ export type Database = {
         }
         Update: {
           company?: string | null
+          company_themes?: string[]
           created_at?: string
+          deadline?: string | null
           description_text?: string | null
           id?: string
           level?: string | null
           location?: string | null
+          notes?: string | null
           posted_at?: string | null
+          referral_source?: string | null
           requirements?: string[]
+          salary_target?: string | null
           source_url?: string | null
           status?: Database["public"]["Enums"]["job_status"]
           team?: string | null

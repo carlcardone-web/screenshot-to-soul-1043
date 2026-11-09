@@ -15,6 +15,13 @@
       "when": 1794230705517,
       "tag": "0001_career_entry_city_country",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1794237442110,
+      "tag": "0002_job_dossier",
+      "breakpoints": true
     }
   ]
 }
