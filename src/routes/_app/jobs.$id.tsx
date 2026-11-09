@@ -216,7 +216,36 @@ function JobDetail() {
                 <div className="flex gap-1">
                   <Button size="sm" variant="ghost" disabled={selectedIds.length === 0 || !selectionReady} onClick={() => exportPdf(content, header, job.title, template, entries).catch(() => toast.error("Couldn't export the PDF. Please try again."))}><FileDown /> PDF</Button>
                   <Button size="sm" variant="ghost" disabled={selectedIds.length === 0 || !selectionReady} onClick={() => exportDocx(content, header, job.title, template, entries).catch(() => toast.error("Couldn't export the Word document. Please try again."))}><FileDown /> DOCX</Button>
-                  </TabsContent>
+                </div>
+              )}
+            </div>
+            <Select value={template} onValueChange={selectTemplate}>
+              <SelectTrigger aria-label="Resume template"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                {Object.entries(RESUME_TEMPLATES).map(([value, config]) => <SelectItem key={value} value={value}>{config.label}</SelectItem>)}
+              </SelectContent>
+            </Select>
+            {!content ? (
+              <div className="rounded-xl border border-dashed border-border px-6 py-12 text-center text-sm text-muted-foreground">
+                Generate a resume tailored to this job. Every line will point to one of your career entries.
+              </div>
+            ) : (
+              <>
+                <ResumePreview content={content} header={header} entries={entries} template={template} renderBullet={(bullet, plain) => <SourcedLine bullet={bullet} byId={byId} plain={plain ?? false} />} />
+                {content.removed?.length > 0 && (
+                  <div className="space-y-1.5 border-t border-border pt-4">
+                    {content.removed.map((r, i) => (
+                      <p key={i} className="text-sm text-muted-foreground">
+                        <span className="line-through">{r.text}</span>{" "}
+                        <span className="text-destructive">— {r.reason}</span>
+                      </p>
+                    ))}
+                  </div>
+                )}
+              </>
+            )}
+          </section>
+          </TabsContent>
           <TabsContent value="cover-letter" className="pt-6">
             <div className="rounded-xl border border-dashed border-border px-6 py-12 text-center text-sm text-muted-foreground">
               Cover letters are coming next. They'll combine this job's details, your preferences, your notes and your career entries.
