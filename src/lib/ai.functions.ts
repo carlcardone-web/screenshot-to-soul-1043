@@ -5,6 +5,7 @@ import { validateResume, type ResumeContent, type ResumeSection } from "@/lib/re
 import { selectResumeEntries } from "@/lib/resume-selection";
 import { separateCareerLocation } from "@/lib/career-location";
 import { jobPostingFromHtml } from "@/lib/job-posting";
+import { compareLogistics, fitHashInputs, validateFit, type FitContent } from "@/lib/fit";
 
 const MODEL = "openai/gpt-6-astra" as const;
 
@@ -236,6 +237,66 @@ export const reextractJob = createServerFn({ method: "POST" })
       requirements: x.requirements.length ? x.requirements : job.requirements,
     };
     const { data: saved, error } = await context.supabase.from("jobs").update(patch).eq("id", job.id).select().single();
+    if (error) throw new Error(error.message);
+    return saved;
+  });
+
+// ---------- Fit analysis ----------
+export const analyzeFit = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: { jobId: string }) => {
+    if (typeof d?.jobId !== "string") throw new Error("Missing job");
+    return d;
+  })
+  .handler(async ({ data, context }) => {
+    const { supabase, userId } = context;
+    const [{ data: job }, { data: entries }, { data: prefs }] = await Promise.all([
+      supabase.from("jobs").select("*").eq("id", data.jobId).single(),
+      supabase.from("career_entries").select("*"),
+      supabase.from("user_preferences").select("*").maybeSingle(),
+    ]);
+    if (!job) throw new Error("Job not found");
+    const list = entries ?? [];
+    if (!list.length) throw new Error("Add some career entries first.");
+    const must = job.must_haves.length ? job.must_haves : job.requirements;
+    if (!must.length && !job.nice_to_haves.length) throw new Error("This job has no requirements yet. Re-read the posting first.");
+    const req = {
+      type: "object", additionalProperties: false,
+      required: ["requirement", "kind", "status", "note", "source_entry_ids"],
+      properties: { requirement: str, kind: { type: "string", enum: ["must", "nice"] }, status: { type: "string", enum: ["demonstrated", "transferable", "not_found"] }, note: str, source_entry_ids: strArr },
+    };
+    const raw = await askJson<Parameters<typeof validateFit>[0]>(
+      [
+        "You audit a candidate's fit for a job using ONLY their career entries. No scores or percentages.",
+        "For EVERY requirement given (copy its text exactly, keep its kind), choose a status:",
+        "- demonstrated: an entry directly shows it. Cite the entry ids.",
+        "- transferable: related but not identical experience exists. Cite ids and say in one line why it carries over.",
+        "- not_found: no entry supports it. Use empty ids and empty note. Do not guess or flatter.",
+        "angles: 2–3 concrete talking points linking the candidate's pitch/strengths to the job's responsibilities, each citing entry ids.",
+        "gaps: for each not_found requirement, one honest sentence on how to frame it without claiming experience they don't have.",
+        "Never invent facts, numbers or tools.",
+      ].join("\n"),
+      JSON.stringify({
+        job: { title: job.title, company: job.company, must_haves: must, nice_to_haves: job.nice_to_haves, responsibilities: job.responsibilities, company_values: job.company_values },
+        preferences: prefs ? { pitch: prefs.pitch, emphasis_themes: prefs.emphasis_themes } : null,
+        career_entries: list.map((e) => ({ id: e.id, type: e.type, title: e.title, organisation: e.organisation, period: [e.period_start, e.period_end].filter(Boolean).join(" – ") || null, description: e.description, metric: e.metric, tags: e.tags })),
+      }),
+      "fit",
+      {
+        type: "object", additionalProperties: false, required: ["requirements", "angles", "gaps"],
+        properties: {
+          requirements: { type: "array", items: req },
+          angles: { type: "array", items: { type: "object", additionalProperties: false, required: ["text", "source_entry_ids"], properties: { text: str, source_entry_ids: strArr } } },
+          gaps: { type: "array", items: { type: "object", additionalProperties: false, required: ["requirement", "framing"], properties: { requirement: str, framing: str } } },
+        },
+      },
+    );
+    const content: FitContent = { ...validateFit(raw, list.map((e) => e.id)), logistics: compareLogistics(job, prefs) };
+    const inputs_hash = fitHashInputs(job, list, prefs);
+    const { data: saved, error } = await supabase
+      .from("fit_analyses")
+      .upsert({ job_id: job.id, user_id: userId, content_json: content as never, inputs_hash, created_at: new Date().toISOString() }, { onConflict: "job_id" })
+      .select().single();
     if (error) throw new Error(error.message);
     return saved;
   });
