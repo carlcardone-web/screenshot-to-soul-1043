@@ -37,7 +37,8 @@ function JobsPage() {
   const extract = useServerFn(extractJob);
   const [jobs, setJobs] = useState<Job[] | null>(null);
   const [open, setOpen] = useState(false);
-  const [input, setInput] = useState("");
+  const [url, setUrl] = useState("");
+  const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
   const [draft, setDraft] = useState<Draft | null>(null);
 
@@ -50,13 +51,14 @@ function JobsPage() {
   const close = () => {
     setOpen(false);
     setDraft(null);
-    setInput("");
+    setUrl("");
+    setText("");
   };
 
   const runExtract = async () => {
     setBusy(true);
     try {
-      setDraft(await extract({ data: { input } }));
+      setDraft(await extract({ data: { url, text } }));
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Couldn't read that job");
     } finally {
@@ -119,9 +121,20 @@ function JobsPage() {
           </DialogHeader>
           {!draft ? (
             <div className="space-y-4">
-              <Textarea rows={8} value={input} onChange={(e) => setInput(e.target.value)} placeholder="Paste a job URL or the full job text" />
+              <div className="space-y-1.5">
+                <Label htmlFor="job-url">Job link</Label>
+                <Input id="job-url" type="url" inputMode="url" value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://company.com/careers/role" />
+              </div>
+              <div className="flex items-center gap-3 text-xs text-muted-foreground">
+                <span className="h-px flex-1 bg-border" /> or <span className="h-px flex-1 bg-border" />
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="job-text">Job description</Label>
+                <Textarea id="job-text" rows={7} value={text} onChange={(e) => setText(e.target.value)} placeholder="Paste the full job text" />
+                <p className="text-xs text-muted-foreground">If you add both, we read the text and keep the link as the source.</p>
+              </div>
               <div className="flex justify-end">
-                <Button onClick={runExtract} disabled={busy || !input.trim()}>
+                <Button onClick={runExtract} disabled={busy || (!url.trim() && !text.trim())}>
                   {busy && <Loader2 className="animate-spin" />} Read job
                 </Button>
               </div>

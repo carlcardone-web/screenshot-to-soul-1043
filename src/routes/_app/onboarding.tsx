@@ -1,6 +1,9 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { Loader2 } from "lucide-react";
+import { FileUp, Loader2 } from "lucide-react";
+import { useServerFn } from "@tanstack/react-start";
+import { parseCv, type ProposedEntry } from "@/lib/ai.functions";
+import { readCvFile } from "@/lib/read-file";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import type { Database } from "@/integrations/supabase/types";
@@ -30,7 +33,7 @@ export const Route = createFileRoute("/_app/onboarding")({
 type Profile = Database["public"]["Tables"]["profiles"]["Row"];
 type Prefs = Database["public"]["Tables"]["job_preferences"]["Insert"];
 
-const TITLES = ["Who you are", "What you've done", "What you're looking for"];
+const TITLES = ["Upload your CV", "Check your details", "What you're looking for"];
 
 function Field({ label, id, children }: { label: string; id?: string; children: React.ReactNode }) {
   return (
@@ -49,6 +52,12 @@ function Onboarding() {
   const [prefs, setPrefs] = useState<Prefs>({ user_id: "", target_roles: [], industries: [], regions: [], exclusions: [], currency: "EUR" });
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const parse = useServerFn(parseCv);
+  const [file, setFile] = useState<File | null>(null);
+  const [pasted, setPasted] = useState("");
+  const [reading, setReading] = useState(false);
+  const [proposals, setProposals] = useState<ProposedEntry[]>([]);
+  const [parseKey, setParseKey] = useState(0);
 
   useEffect(() => {
     if (!user) return;
@@ -74,7 +83,12 @@ function Onboarding() {
     setSaving(true);
     try {
       const nextStep = step + 1;
-      if (step === 1) {
+      if (step === 2) {
+        const { count } = await supabase.from("career_entries").select("id", { count: "exact", head: true });
+        if (!count) {
+          toast.error("Confirm at least one career entry.");
+          return;
+        }
         const { error } = await supabase.from("profiles").upsert(
           {
             user_id: user.id,
@@ -89,13 +103,6 @@ function Onboarding() {
           { onConflict: "user_id" },
         );
         if (error) throw error;
-      } else if (step === 2) {
-        const { count } = await supabase.from("career_entries").select("id", { count: "exact", head: true });
-        if (!count) {
-          toast.error("Add at least one career entry.");
-          return;
-        }
-        await supabase.from("profiles").update({ onboarding_step: Math.max(3, profile.onboarding_step ?? 1) }).eq("user_id", user.id);
       } else {
         const { error } = await supabase.from("job_preferences").upsert({ ...prefs, user_id: user.id }, { onConflict: "user_id" });
         if (error) throw error;
@@ -113,6 +120,36 @@ function Onboarding() {
     }
   };
 
+  const readCv = async (skip = false) => {
+    if (!skip) {
+      setReading(true);
+      try {
+        const text = file ? await readCvFile(file) : pasted;
+        if (text.trim().length < 20) throw new Error("We couldn't find text in that file. Try pasting it instead.");
+        const res = await parse({ data: { text } });
+        const p = res.profile;
+        setProfile((s) => ({
+          ...s,
+          headline: s.headline || p.headline,
+          current_role: s.current_role || p.current_role,
+          years_experience: s.years_experience ?? p.years_experience,
+          location: s.location || p.location,
+          languages: s.languages?.length ? s.languages : p.languages,
+          summary: s.summary || p.summary,
+        }));
+        setProposals(res.entries);
+        setParseKey((k) => k + 1);
+      } catch (err) {
+        toast.error(err instanceof Error ? err.message : "Couldn't read your CV");
+        return;
+      } finally {
+        setReading(false);
+      }
+    }
+    await supabase.from("profiles").update({ onboarding_step: Math.max(2, profile.onboarding_step ?? 1) }).eq("user_id", user.id);
+    setStep(2);
+  };
+
   return (
     <div className="space-y-10">
       <div className="space-y-4">
@@ -126,6 +163,35 @@ function Onboarding() {
       </div>
 
       {step === 1 && (
+        <div className="space-y-5">
+          <p className="text-muted-foreground">
+            Upload your CV or resumé and we'll suggest your details and career entries. You'll check every one before it's saved.
+          </p>
+          <label className="flex cursor-pointer flex-col items-center gap-2 rounded-xl border border-dashed border-border bg-secondary px-6 py-12 text-center hover:border-primary">
+            <FileUp className="size-6 text-primary" />
+            <span className="font-medium">{file ? file.name : "Choose a file"}</span>
+            <span className="text-sm text-muted-foreground">PDF, Word (.docx) or text</span>
+            <input
+              type="file"
+              className="sr-only"
+              accept=".pdf,.docx,.txt,.md,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain"
+              onChange={(e) => {
+                setFile(e.target.files?.[0] ?? null);
+                setPasted("");
+              }}
+            />
+          </label>
+          <div className="flex items-center gap-3 text-xs text-muted-foreground">
+            <span className="h-px flex-1 bg-border" /> or paste the text <span className="h-px flex-1 bg-border" />
+          </div>
+          <Textarea rows={5} value={pasted} onChange={(e) => { setPasted(e.target.value); setFile(null); }} placeholder="Paste your CV text" />
+        </div>
+      )}
+
+      {step === 2 && (
+        <div className="space-y-10">
+          <section className="space-y-5">
+            <h3 className="text-sm font-medium uppercase tracking-wide text-muted-foreground">Who you are</h3>
         <div className="space-y-5">
           <Field label="Headline" id="headline">
             <Input id="headline" value={profile.headline ?? ""} onChange={(e) => setP("headline", e.target.value)} placeholder="Product designer focused on fintech" />
@@ -148,9 +214,14 @@ function Onboarding() {
             <Textarea id="summary" rows={2} value={profile.summary ?? ""} onChange={(e) => setP("summary", e.target.value)} placeholder="Two lines about you" />
           </Field>
         </div>
+                </section>
+          <section className="space-y-5">
+            <h3 className="text-sm font-medium uppercase tracking-wide text-muted-foreground">What you've done</h3>
+            <CareerEditor key={parseKey} initialProposals={proposals} />
+          </section>
+        </div>
       )}
 
-      {step === 2 && <CareerEditor />}
 
       {step === 3 && (
         <div className="space-y-5">
@@ -188,10 +259,20 @@ function Onboarding() {
 
       <div className="flex justify-between border-t border-border pt-6">
         <Button variant="ghost" disabled={step === 1} onClick={() => setStep((s) => s - 1)}>Back</Button>
-        <Button onClick={next} disabled={saving}>
-          {saving && <Loader2 className="animate-spin" />}
-          {step === 3 ? "Finish" : "Continue"}
-        </Button>
+        {step === 1 ? (
+          <div className="flex gap-2">
+            <Button variant="ghost" onClick={() => readCv(true)} disabled={reading}>Skip, add manually</Button>
+            <Button onClick={() => readCv()} disabled={reading || (!file && !pasted.trim())}>
+              {reading && <Loader2 className="animate-spin" />}
+              {reading ? "Reading your CV…" : "Read my CV"}
+            </Button>
+          </div>
+        ) : (
+          <Button onClick={next} disabled={saving}>
+            {saving && <Loader2 className="animate-spin" />}
+            {step === 3 ? "Finish" : "Continue"}
+          </Button>
+        )}
       </div>
     </div>
   );
