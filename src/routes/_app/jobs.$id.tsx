@@ -14,7 +14,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { JOB_STATUSES, statusLabel } from "@/components/status-chip";
 import { ResumePreview } from "@/components/resume-preview";
-import { RESUME_TEMPLATES, resumeHeadline, type ResumeTemplate } from "@/lib/resume-layout";
+import { RESUME_TEMPLATES, isResumeTemplate, resumeHeadline, type ResumeTemplate } from "@/lib/resume-layout";
 import { filterResumeForEntries } from "@/lib/resume-selection";
 import { groupCareerEntries } from "@/lib/career-groups";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -78,11 +78,11 @@ function JobDetail() {
 
   useEffect(() => {
     const saved = localStorage.getItem(`pathfinder-resume-template:${id}`);
-    setTemplate(saved === "modern" || saved === "contemporary" ? saved : "classic");
+    setTemplate(isResumeTemplate(saved) ? saved : "classic");
   }, [id]);
 
   const selectTemplate = (value: string) => {
-    if (value !== "classic" && value !== "modern" && value !== "contemporary") return;
+    if (!isResumeTemplate(value)) return;
     setTemplate(value);
     localStorage.setItem(`pathfinder-resume-template:${id}`, value);
   };

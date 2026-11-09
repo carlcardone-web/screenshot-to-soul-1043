@@ -1,7 +1,7 @@
 import type { Database } from "@/integrations/supabase/types";
 import type { ResumeBullet, ResumeContent } from "@/lib/resume";
 
-export type ResumeTemplate = "classic" | "modern" | "contemporary";
+export type ResumeTemplate = "classic" | "modern" | "contemporary" | "timeline" | "elegant" | "sidebar";
 export type ResumeSource = Pick<Database["public"]["Tables"]["career_entries"]["Row"], "id" | "type" | "title" | "organisation" | "period_start" | "period_end">;
 export type ResumeGroup = { source?: ResumeSource | undefined; period: string; bullets: ResumeBullet[] };
 
@@ -9,7 +9,20 @@ export const RESUME_TEMPLATES = {
   classic: { label: "Classic professional", font: "Georgia", pdfFont: "times", bodySize: 10.5, sectionGap: 12 },
   modern: { label: "Modern minimal", font: "Arial", pdfFont: "helvetica", bodySize: 10.5, sectionGap: 18 },
   contemporary: { label: "Contemporary", font: "Arial", pdfFont: "helvetica", bodySize: 10.5, sectionGap: 14 },
+  timeline: { label: "Timeline", font: "Arial", pdfFont: "helvetica", bodySize: 10, sectionGap: 14 },
+  elegant: { label: "Elegant", font: "Arial", pdfFont: "helvetica", bodySize: 10.5, sectionGap: 16 },
+  sidebar: { label: "Sidebar", font: "Arial", pdfFont: "helvetica", bodySize: 10, sectionGap: 14 },
 } as const;
+
+export function isResumeTemplate(value: unknown): value is ResumeTemplate {
+  return typeof value === "string" && Object.prototype.hasOwnProperty.call(RESUME_TEMPLATES, value);
+}
+
+// Sidebar template: short reference sections move to the side column; experience stays in the main column.
+const SIDE_HEADING = /skill|tool|language|certif|course|education|interest|passion|award|achievement|kompetens|utbildning|språk/i;
+export function isSideSection(heading: string): boolean {
+  return SIDE_HEADING.test(heading) && !/experience|erfarenhet|employment|work/i.test(heading);
+}
 
 export function resumeHeadline(jobTitle: string): string {
   return jobTitle.trim();
