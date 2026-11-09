@@ -187,17 +187,35 @@
   .resume-contemporary .resume-dates { position: static; width: auto; margin-top: 3px; }
 }
 
-/* Working state: a slow gold → satin purple beam travelling around the border only. Background stays white. */
+/*
+ * The beam: a slow gold → satin purple light travelling around every bordered surface.
+ * At rest it is a faint tinted line; working states thicken it and add a soft breathing
+ * glow. The ring is drawn inside the element's own border box, so backgrounds stay white
+ * and nothing is painted over neighbouring content.
+ */
 @property --beam-angle { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
 @keyframes beam-spin { to { --beam-angle: 360deg; } }
-@keyframes beam-breathe { 0%, 100% { opacity: 0.55; } 50% { opacity: 1; } }
-.beam-border { position: relative; isolation: isolate; }
-.beam-border::before, .beam-border::after {
-  content: ""; position: absolute; inset: -1px; border-radius: inherit; padding: 2px; pointer-events: none;
-  background: conic-gradient(from var(--beam-angle), var(--gold), var(--primary), var(--gold-soft), var(--primary), var(--gold));
+@keyframes beam-breathe { 0%, 100% { opacity: 0.5; } 50% { opacity: 1; } }
+
+.beam { position: relative; isolation: isolate; }
+.beam::before {
+  content: ""; position: absolute; inset: -1px; border-radius: inherit; padding: 1px; pointer-events: none;
+  background: conic-gradient(from var(--beam-angle), var(--primary) 0%, var(--gold) 16%, var(--primary) 42%, var(--primary) 100%);
   -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
   -webkit-mask-composite: xor; mask-composite: exclude;
-  animation: beam-spin 4s linear infinite;
+  opacity: 0.6;
+  animation: beam-spin 16s linear infinite;
 }
-.beam-border::after { filter: blur(6px); animation: beam-spin 4s linear infinite, beam-breathe 2.4s ease-in-out infinite; z-index: -1; }
-@media (prefers-reduced-motion: reduce) { .beam-border::before, .beam-border::after { animation: none; } }
+.beam-active::before { padding: 2px; opacity: 1; animation-duration: 4s; }
+.beam-active::after {
+  content: ""; position: absolute; inset: -9px; border-radius: inherit; padding: 9px; pointer-events: none; z-index: -1;
+  background: conic-gradient(from var(--beam-angle), var(--primary) 0%, var(--gold) 16%, var(--primary) 42%, var(--primary) 100%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor; mask-composite: exclude;
+  filter: blur(7px);
+  opacity: 0.55;
+  animation: beam-spin 4s linear infinite, beam-breathe 2.4s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) { .beam::before, .beam-active::before, .beam-active::after { animation: none; } }

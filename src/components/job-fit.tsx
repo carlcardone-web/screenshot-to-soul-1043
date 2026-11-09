@@ -73,7 +73,7 @@ export function JobFit({ job, entries }: { job: Job; entries: Entry[] }) {
   );
 
   return (
-    <section aria-label="Fit analysis" className={`space-y-5 rounded-xl border bg-background p-5 transition-colors ${busy ? "beam-border border-transparent" : "border-border"}`} aria-busy={busy}>
+    <section aria-label="Fit analysis" className={`space-y-5 rounded-xl border border-border bg-background p-5 transition-colors beam ${busy ? "beam-active" : ""}`} aria-busy={busy}>
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h2 className="text-lg font-medium">Fit analysis</h2>
@@ -96,7 +96,7 @@ export function JobFit({ job, entries }: { job: Job; entries: Entry[] }) {
                 const rs = content.requirements.filter((r) => r.status === s).sort((a, b) => (a.kind === b.kind ? 0 : a.kind === "must" ? -1 : 1));
                 if (!rs.length) return null;
                 return (
-                  <div key={s} className={`rounded-lg border p-4 ${STATUS[s].cls.split(" ")[0]}`}>
+                  <div key={s} className={`rounded-lg border p-4 beam ${STATUS[s].cls.split(" ")[0]}`}>
                     <div className="mb-3 flex items-center justify-between gap-2">
                       <h4 className={`text-sm font-medium ${STATUS[s].cls.split(" ")[1]}`}>{STATUS[s].label}</h4>
                       <span className="text-xs text-muted-foreground">{rs.length}</span>
@@ -123,7 +123,7 @@ export function JobFit({ job, entries }: { job: Job; entries: Entry[] }) {
 
           <div className="space-y-2">
             <h3 className="text-sm font-medium uppercase tracking-wide text-muted-foreground">Practical fit</h3>
-            <div className="divide-y divide-border rounded-lg border border-border text-sm">
+            <div className="divide-y divide-border rounded-lg border border-border text-sm beam">
               {content.logistics.map((l) => (
                 <div key={l.label} className="grid grid-cols-[1fr_auto] gap-2 p-3 sm:grid-cols-[10rem_1fr_1fr_6rem]">
                   <span className="font-medium">{l.label}</span>

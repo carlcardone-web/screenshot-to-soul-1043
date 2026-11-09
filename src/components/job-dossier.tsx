@@ -91,7 +91,7 @@ export function JobDossier({ job, userId, onChange }: { job: Job; userId: string
         ) : (
           <ul className="space-y-3">
             {contacts.map((c) => (
-              <li key={c.id} className="space-y-3 rounded-xl border border-border p-4">
+              <li key={c.id} className="space-y-3 rounded-xl border border-border p-4 beam">
                 <div className="grid gap-3 sm:grid-cols-3">
                   <Input aria-label="Name" value={c.name} onChange={(e) => editContact(c.id, { name: e.target.value })} onBlur={() => saveContact(c)} placeholder="Name" />
                   <Input aria-label="Title" value={c.role ?? ""} onChange={(e) => editContact(c.id, { role: e.target.value || null })} onBlur={() => saveContact(c)} placeholder="Title" />

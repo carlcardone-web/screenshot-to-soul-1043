@@ -3,15 +3,16 @@ import type { ResumeBullet, ResumeContent } from "@/lib/resume";
 import type { ExportHeader } from "@/lib/export";
 import { buildResumeLayout, RESUME_TEMPLATES, type ResumeSource, type ResumeTemplate } from "@/lib/resume-layout";
 
-export function ResumePreview({ content, header, entries, template, renderBullet }: {
+export function ResumePreview({ content, header, entries, template, renderBullet, active = false }: {
   content: ResumeContent;
   header: ExportHeader;
   entries: ResumeSource[];
   template: ResumeTemplate;
   renderBullet: (bullet: ResumeBullet, plain?: boolean) => ReactNode;
+  active?: boolean;
 }) {
   return (
-    <article aria-label={`${RESUME_TEMPLATES[template].label} resume preview`} className={`resume-sheet resume-${template}`}>
+    <article aria-label={`${RESUME_TEMPLATES[template].label} resume preview`} className={`resume-sheet resume-${template} beam ${active ? "beam-active" : ""}`}>
       <header className="resume-header">
         <div className="resume-name">{header.name || "Resume"}</div>
         {header.headline && <p className="resume-headline">{header.headline}</p>}

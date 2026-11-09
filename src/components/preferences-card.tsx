@@ -38,7 +38,7 @@ export function PreferencesCard() {
   );
 
   return (
-    <section aria-label="Your preferences" className="space-y-4 rounded-xl border border-border p-5">
+    <section aria-label="Your preferences" className="space-y-4 rounded-xl border border-border p-5 beam">
       <div>
         <h2 className="text-lg font-medium">Your preferences</h2>
         <p className="mt-1 text-sm text-muted-foreground">Set once and reused for every job, cover letter and fit check.</p>

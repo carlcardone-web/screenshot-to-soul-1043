@@ -12,7 +12,7 @@ type Job = Database["public"]["Tables"]["jobs"]["Row"];
 function Section({ title, children, defaultOpen = true, empty }: { title: string; children: React.ReactNode; defaultOpen?: boolean; empty?: boolean }) {
   const [open, setOpen] = useState(defaultOpen);
   return (
-    <Collapsible open={open} onOpenChange={setOpen} className="rounded-xl border border-border">
+    <Collapsible open={open} onOpenChange={setOpen} className="rounded-xl border border-border beam">
       <CollapsibleTrigger className="flex w-full items-center justify-between px-4 py-3 text-left">
         <span className="text-sm font-medium">{title}</span>
         <ChevronDown className={`size-4 text-muted-foreground transition-transform ${open ? "rotate-180" : ""}`} />
