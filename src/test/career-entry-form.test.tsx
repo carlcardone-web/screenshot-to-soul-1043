@@ -16,7 +16,7 @@ describe("Career forms preserve source facts", () => {
     const save = vi.fn();
     render(<CareerEntryForm initial={paper} onSave={save} onCancel={vi.fn()} />);
     fireEvent.change(screen.getByLabelText("Your contribution"), { target: { value: "Analysed samples and prepared figures" } });
-    fireEvent.click(screen.getByRole("button", { name: "Save", exact: true }));
+    fireEvent.click(screen.getByRole("button", { name: /^Save$/ }));
     await waitFor(() => expect(save).toHaveBeenCalledWith({ ...paper, description: "Analysed samples and prepared figures" }));
   });
   it("CV proposal review edits supplied publication facts in the same form", async () => {
