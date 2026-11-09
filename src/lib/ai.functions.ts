@@ -42,6 +42,15 @@ const nstr = { type: ["string", "null"] };
 const strArr = { type: "array", items: str };
 
 // ---------- CV parsing ----------
+export type ParsedProfile = {
+  headline: string | null;
+  current_role: string | null;
+  years_experience: number | null;
+  location: string | null;
+  languages: string[];
+  summary: string | null;
+};
+
 export type ProposedEntry = {
   type: "role" | "achievement" | "education" | "skill" | "tool" | "certification";
   title: string;
@@ -60,15 +69,28 @@ export const parseCv = createServerFn({ method: "POST" })
     return { text: d.text.slice(0, 30000) };
   })
   .handler(async ({ data }) => {
-    const out = await askJson<{ entries: ProposedEntry[] }>(
-      "You split a CV into discrete career entries. Copy facts exactly as written. Never invent employers, dates, numbers or tools. Use null when a field is absent. One entry per role, per notable achievement (with its number in metric), per degree, per certification; group skills and tools as individual short entries.",
+    const out = await askJson<{ profile: ParsedProfile; entries: ProposedEntry[] }>(
+      "You split a CV into discrete career entries. Copy facts exactly as written. Never invent employers, dates, numbers or tools. Use null when a field is absent. One entry per role, per notable achievement (with its number in metric), per degree, per certification; group skills and tools as individual short entries. Also fill profile: headline (as written, or the most recent title), current_role, years_experience (only if stated or clearly computable from dates, else null), location, languages, summary (max 2 lines, from the CV's own words).",
       data.text,
       "career_entries",
       {
         type: "object",
         additionalProperties: false,
-        required: ["entries"],
+        required: ["profile", "entries"],
         properties: {
+          profile: {
+            type: "object",
+            additionalProperties: false,
+            required: ["headline", "current_role", "years_experience", "location", "languages", "summary"],
+            properties: {
+              headline: nstr,
+              current_role: nstr,
+              years_experience: { type: ["integer", "null"] },
+              location: nstr,
+              languages: strArr,
+              summary: nstr,
+            },
+          },
           entries: {
             type: "array",
             items: {
@@ -90,7 +112,7 @@ export const parseCv = createServerFn({ method: "POST" })
         },
       },
     );
-    return out.entries ?? [];
+    return { profile: out.profile, entries: out.entries ?? [] };
   });
 
 // ---------- Job extraction ----------
@@ -119,18 +141,19 @@ function htmlToText(html: string) {
 
 export const extractJob = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: { input: string }) => {
-    const input = String(d?.input ?? "").trim();
-    if (!input) throw new Error("Paste a URL or the job text.");
-    return { input: input.slice(0, 40000) };
+  .inputValidator((d: { url?: string; text?: string }) => {
+    const url = String(d?.url ?? "").trim();
+    const text = String(d?.text ?? "").trim();
+    if (url && !/^https?:\/\/\S+$/i.test(url)) throw new Error("That doesn't look like a link.");
+    if (!url && !text) throw new Error("Paste a job link or the job text.");
+    return { url, text: text.slice(0, 40000) };
   })
   .handler(async ({ data }) => {
-    let text = data.input;
-    let source_url: string | null = null;
-    if (/^https?:\/\/\S+$/i.test(text)) {
-      source_url = text;
+    let text = data.text;
+    const source_url: string | null = data.url || null;
+    if (!text && source_url) {
       try {
-        const res = await fetch(text, { headers: { "user-agent": "Mozilla/5.0 Pathfinder" } });
+        const res = await fetch(source_url, { headers: { "user-agent": "Mozilla/5.0 Pathfinder" } });
         if (!res.ok) throw new Error(String(res.status));
         text = htmlToText(await res.text()).slice(0, 40000);
       } catch {
