@@ -206,7 +206,7 @@
 /* Sidebar: navy side column with reference sections, main column for experience */
 .resume-sidebar { font-family: Arial, sans-serif; padding: 0; display: grid; grid-template-columns: 34% 1fr; overflow: hidden; }
 .resume-sidebar .resume-side { background: var(--resume-navy); color: var(--resume-ink-foreground); padding: 36px 26px; }
-.resume-sidebar .resume-side .resume-name { font-size: 28px; font-weight: 500; text-transform: uppercase; letter-spacing: 0.03em; margin-bottom: 8px; }
+.resume-sidebar .resume-side .resume-name { font-size: 24px; overflow-wrap: break-word; word-break: normal; font-weight: 500; text-transform: uppercase; letter-spacing: 0.03em; margin-bottom: 8px; }
 .resume-sidebar .resume-side .resume-section-title { border-bottom-color: var(--resume-ink-foreground); }
 .resume-sidebar .resume-side .resume-company, .resume-sidebar .resume-side .resume-dates { color: var(--resume-ink-foreground); opacity: 0.8; }
 .resume-sidebar .resume-side .resume-entry-heading { grid-template-columns: minmax(0, 1fr); gap: 2px; }
