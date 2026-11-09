@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
-import { Loader2, RefreshCw, Sparkles } from "lucide-react";
+import { ChevronDown, Loader2, RefreshCw, Sparkles } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import type { Database } from "@/integrations/supabase/types";
@@ -9,6 +9,7 @@ import { analyzeFit } from "@/lib/ai.functions";
 import { fitHashInputs, type FitContent, type FitStatus, type LogisticsRow } from "@/lib/fit";
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 
 type Job = Database["public"]["Tables"]["jobs"]["Row"];
 type Entry = Database["public"]["Tables"]["career_entries"]["Row"];
@@ -29,6 +30,7 @@ export function JobFit({ job, entries }: { job: Job; entries: Entry[] }) {
   const [prefs, setPrefs] = useState<Prefs | null>(null);
   const [loaded, setLoaded] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [open, setOpen] = useState(true);
   const byId = useMemo(() => new Map(entries.map((e) => [e.id, e])), [entries]);
 
   useEffect(() => {
@@ -73,6 +75,7 @@ export function JobFit({ job, entries }: { job: Job; entries: Entry[] }) {
   );
 
   return (
+    <Collapsible open={open} onOpenChange={setOpen} asChild>
     <section aria-label="Fit analysis" className={`space-y-5 rounded-xl border border-border bg-background p-5 transition-colors beam ${busy ? "beam-active" : ""}`} aria-busy={busy}>
       <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3 sm:flex sm:justify-between">
         <div className="min-w-0">
@@ -81,13 +84,25 @@ export function JobFit({ job, entries }: { job: Job; entries: Entry[] }) {
             {fit ? <>Last checked {new Date(fit.created_at).toLocaleDateString()}{stale && <span className="text-gold-foreground"> · out of date</span>}</> : "Compares this job with your career entries and preferences. No scores, only evidence."}
           </p>
         </div>
+        <div className="flex shrink-0 items-center gap-2">
         <Button className="shrink-0" size="sm" variant={fit ? "outline" : "default"} onClick={run} disabled={busy}>
           {busy ? <Loader2 className="animate-spin" /> : fit ? <RefreshCw /> : <Sparkles />}{fit ? "Re-run" : "Run fit check"}
         </Button>
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <CollapsibleTrigger asChild>
+              <Button variant="ghost" size="icon" aria-label={open ? "Collapse fit analysis" : "Expand fit analysis"}>
+                <ChevronDown className={`size-4 text-muted-foreground transition-transform motion-reduce:transition-none ${open ? "rotate-180" : ""}`} />
+              </Button>
+            </CollapsibleTrigger>
+          </TooltipTrigger>
+          <TooltipContent>{open ? "Collapse fit analysis" : "Expand fit analysis"}</TooltipContent>
+        </Tooltip>
+        </div>
       </div>
 
       {content && (
-        <>
+        <CollapsibleContent className="space-y-5">
           <div className="space-y-3">
             <h3 className="text-sm font-medium uppercase tracking-wide text-muted-foreground">Requirements check</h3>
             {[count("must"), count("nice")].filter(Boolean).map((c) => <p key={c} className="text-sm text-muted-foreground">{c}</p>)}
@@ -144,8 +159,9 @@ export function JobFit({ job, entries }: { job: Job; entries: Entry[] }) {
               </ul>
             </div>
           )}
-        </>
+        </CollapsibleContent>
       )}
     </section>
+    </Collapsible>
   );
 }
