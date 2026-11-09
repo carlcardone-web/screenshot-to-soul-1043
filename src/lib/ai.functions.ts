@@ -7,8 +7,47 @@ import { careerEvidence, type CareerDraft } from "@/lib/career-fields";
 import { separateCareerLocation } from "@/lib/career-location";
 import { jobPostingFromHtml } from "@/lib/job-posting";
 import { compareLogistics, fitHashInputs, validateFit, type FitContent } from "@/lib/fit";
+import { z } from "zod";
+import { consultationEntrySchema, consultationMessageSchema, consultationProposalSchema } from "@/lib/consultation";
 
 const MODEL = "openai/gpt-6-astra" as const;
+
+export const loadConsultation = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const { data, error } = await context.supabase.from("career_consultations").select("*").eq("user_id", context.userId).maybeSingle();
+    if (error) throw new Error("Couldn't load your consultation.");
+    return { messages: z.array(consultationMessageSchema).parse(data?.messages ?? []), proposals: z.array(consultationProposalSchema).parse(data?.proposals ?? []) };
+  });
+
+export const restartConsultation = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const { error } = await context.supabase.from("career_consultations").upsert({ user_id: context.userId, messages: [], proposals: [], updated_at: new Date().toISOString() });
+    if (error) throw new Error("Couldn't restart your consultation.");
+    return { ok: true };
+  });
+
+export const approveConsultation = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) => z.object({ id: z.string(), entry: consultationEntrySchema }).parse(input))
+  .handler(async ({ data, context }) => {
+    const { data: id, error } = await context.supabase.rpc("approve_consultation_proposal", { proposal_id: data.id, edited_entry: separateCareerLocation(data.entry) });
+    if (error) throw new Error("Couldn't save this suggestion. It may already have been saved or dismissed.");
+    return { id };
+  });
+
+export const dismissConsultation = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) => z.object({ id: z.string() }).parse(input))
+  .handler(async ({ data, context }) => {
+    const { data: saved, error } = await context.supabase.from("career_consultations").select("proposals, updated_at").eq("user_id", context.userId).single();
+    if (error) throw new Error("Couldn't load this suggestion.");
+    const proposals = z.array(consultationProposalSchema).parse(saved.proposals).filter((p) => p.id !== data.id);
+    const result = await context.supabase.from("career_consultations").update({ proposals, updated_at: new Date().toISOString() }).eq("user_id", context.userId).eq("updated_at", saved.updated_at).select("user_id");
+    if (result.error || !result.data?.length) throw new Error("The consultation changed. Reopen it before dismissing this suggestion.");
+    return { proposals };
+  });
 
 type Schema = Record<string, unknown>;
 

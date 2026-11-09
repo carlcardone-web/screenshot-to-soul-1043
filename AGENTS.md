@@ -30,6 +30,7 @@ use the editor.
 <!-- LOVABLE:END -->
 
 ## Project rules
+- Career consultation uses AI Elements and one owner-scoped persisted message.parts conversation; an authenticated streaming HTTP route adapts Gateway events, and explicit approval is the only career-entry write path so chat cannot silently change facts.
 - Signed-in workspaces use the fluid workspace utility while onboarding retains the narrow page utility; evidence groups and posting sections use desktop columns, and resume previews keep document proportions for readability.
 - Career add/edit/import review shares the type-keyed career-fields configuration and CareerEntryForm; hidden nonempty fields remain editable and type switches preserve values to prevent data loss.
 - Publication bibliography stays in dedicated nullable career-entry fields and shared evidence/layout projections; journals are not employers and authorship is never inferred from research employment.

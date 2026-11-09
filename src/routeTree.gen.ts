@@ -14,6 +14,7 @@ import { Route as AppRouteImport } from './routes/_app'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as AppCareerRouteImport } from './routes/_app/career'
 import { Route as AppOnboardingRouteImport } from './routes/_app/onboarding'
+import { Route as ApiConsultationRouteImport } from './routes/api/consultation'
 import { Route as AppJobsIndexRouteImport } from './routes/_app/jobs.index'
 import { Route as AppJobsIdRouteImport } from './routes/_app/jobs.$id'
 
@@ -41,6 +42,11 @@ const AppOnboardingRoute = AppOnboardingRouteImport.update({
   path: '/onboarding',
   getParentRoute: () => AppRoute,
 } as any)
+const ApiConsultationRoute = ApiConsultationRouteImport.update({
+  id: '/api/consultation',
+  path: '/api/consultation',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AppJobsIndexRoute = AppJobsIndexRouteImport.update({
   id: '/jobs/',
   path: '/jobs/',
@@ -57,6 +63,7 @@ export interface FileRoutesByFullPath {
   '/auth': typeof AuthRoute
   '/career': typeof AppCareerRoute
   '/onboarding': typeof AppOnboardingRoute
+  '/api/consultation': typeof ApiConsultationRoute
   '/jobs/$id': typeof AppJobsIdRoute
   '/jobs/': typeof AppJobsIndexRoute
 }
@@ -65,6 +72,7 @@ export interface FileRoutesByTo {
   '/auth': typeof AuthRoute
   '/career': typeof AppCareerRoute
   '/onboarding': typeof AppOnboardingRoute
+  '/api/consultation': typeof ApiConsultationRoute
   '/jobs/$id': typeof AppJobsIdRoute
   '/jobs': typeof AppJobsIndexRoute
 }
@@ -75,14 +83,29 @@ export interface FileRoutesById {
   '/auth': typeof AuthRoute
   '/_app/career': typeof AppCareerRoute
   '/_app/onboarding': typeof AppOnboardingRoute
+  '/api/consultation': typeof ApiConsultationRoute
   '/_app/jobs/$id': typeof AppJobsIdRoute
   '/_app/jobs/': typeof AppJobsIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/auth' | '/career' | '/onboarding' | '/jobs/$id' | '/jobs/'
+  fullPaths:
+    | '/'
+    | '/auth'
+    | '/career'
+    | '/onboarding'
+    | '/api/consultation'
+    | '/jobs/$id'
+    | '/jobs/'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/auth' | '/career' | '/onboarding' | '/jobs/$id' | '/jobs'
+  to:
+    | '/'
+    | '/auth'
+    | '/career'
+    | '/onboarding'
+    | '/api/consultation'
+    | '/jobs/$id'
+    | '/jobs'
   id:
     | '__root__'
     | '/'
@@ -90,6 +113,7 @@ export interface FileRouteTypes {
     | '/auth'
     | '/_app/career'
     | '/_app/onboarding'
+    | '/api/consultation'
     | '/_app/jobs/$id'
     | '/_app/jobs/'
   fileRoutesById: FileRoutesById
@@ -98,6 +122,7 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AppRoute: typeof AppRouteWithChildren
   AuthRoute: typeof AuthRoute
+  ApiConsultationRoute: typeof ApiConsultationRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -137,6 +162,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppOnboardingRouteImport
       parentRoute: typeof AppRoute
     }
+    '/api/consultation': {
+      id: '/api/consultation'
+      path: '/api/consultation'
+      fullPath: '/api/consultation'
+      preLoaderRoute: typeof ApiConsultationRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/_app/jobs/': {
       id: '/_app/jobs/'
       path: '/jobs'
@@ -174,6 +206,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AppRoute: AppRouteWithChildren,
   AuthRoute: AuthRoute,
+  ApiConsultationRoute: ApiConsultationRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
