@@ -1,3 +1,8 @@
+# Work consultation
+- [ ] Add a guided single saved consultation with typing and browser dictation.
+- [ ] Offer editable, fact-grounded proposals without automatically changing career entries.
+- [ ] Verify signed-in consultation, persistence and laptop/mobile layouts.
+
 # Resume templates
 - [x] Add dedicated city/country fields and separate clear existing location metadata.
 - [x] Keep CV imports and saved entry edits location-aware; test and verify the signed-in flow.

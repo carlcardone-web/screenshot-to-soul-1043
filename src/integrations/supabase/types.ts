@@ -14,6 +14,27 @@ export type Database = {
   }
   public: {
     Tables: {
+      career_consultations: {
+        Row: {
+          messages: Json
+          proposals: Json
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          messages?: Json
+          proposals?: Json
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          messages?: Json
+          proposals?: Json
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       career_entries: {
         Row: {
           city: string | null

@@ -43,6 +43,13 @@
       "when": 1794250864719,
       "tag": "0005_career_publications",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1794252113474,
+      "tag": "0006_career_consultation",
+      "breakpoints": true
     }
   ]
 }
