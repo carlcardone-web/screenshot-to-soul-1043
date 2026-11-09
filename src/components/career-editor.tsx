@@ -6,6 +6,8 @@ import { supabase } from "@/integrations/supabase/client";
 import type { Database } from "@/integrations/supabase/types";
 import { useAuth } from "@/lib/auth";
 import { parseCv, type ProposedEntry } from "@/lib/ai.functions";
+import { readCvFile } from "@/lib/read-file";
+import { CvFileDrop } from "@/components/cv-upload";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -122,8 +124,9 @@ export function CareerEditor({ initialProposals = [] }: { initialProposals?: Pro
   const [entries, setEntries] = useState<Entry[]>([]);
   const [loading, setLoading] = useState(true);
   const [editing, setEditing] = useState<string | "new" | null>(null);
-  const [pasteOpen, setPasteOpen] = useState(false);
+  const [importOpen, setImportOpen] = useState(false);
   const [paste, setPaste] = useState("");
+  const [file, setFile] = useState<File | null>(null);
   const [parsing, setParsing] = useState(false);
   const [proposals, setProposals] = useState<ProposedEntry[]>(initialProposals);
 
@@ -165,11 +168,14 @@ export function CareerEditor({ initialProposals = [] }: { initialProposals?: Pro
   const runParse = async () => {
     setParsing(true);
     try {
-      const res = await parse({ data: { text: paste } });
+      const text = file ? await readCvFile(file) : paste;
+      if (text.trim().length < 20) throw new Error("We couldn't find text in that file. Try pasting it instead.");
+      const res = await parse({ data: { text } });
       setProposals(res.entries);
-      setPasteOpen(false);
+      setImportOpen(false);
       setPaste("");
-      if (!res.entries.length) toast("No entries found in that text.");
+      setFile(null);
+      if (!res.entries.length) toast("No entries found in that CV.");
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Couldn't read that CV.");
     } finally {
@@ -228,7 +234,7 @@ export function CareerEditor({ initialProposals = [] }: { initialProposals?: Pro
       {loading ? (
         <Loader2 className="mx-auto animate-spin text-muted-foreground" />
       ) : entries.length === 0 && editing !== "new" ? (
-        <p className="py-6 text-center text-muted-foreground">No entries yet. Add one or paste your CV.</p>
+        <p className="py-6 text-center text-muted-foreground">No entries yet. Add one or upload your CV.</p>
       ) : (
         <ul className="divide-y divide-border rounded-xl border border-border">
           {entries.map((e) =>
@@ -272,14 +278,18 @@ export function CareerEditor({ initialProposals = [] }: { initialProposals?: Pro
         />
       )}
 
-      {pasteOpen ? (
+      {importOpen ? (
         <div className="space-y-3">
-          <Textarea rows={10} value={paste} onChange={(e) => setPaste(e.target.value)} placeholder="Paste your current CV text here" />
+          <CvFileDrop file={file} onFile={(f) => { setFile(f); if (f) setPaste(""); }} />
+          <div className="flex items-center gap-3 text-xs text-muted-foreground">
+            <span className="h-px flex-1 bg-border" /> or paste the text <span className="h-px flex-1 bg-border" />
+          </div>
+          <Textarea rows={10} value={paste} onChange={(e) => { setPaste(e.target.value); setFile(null); }} placeholder="Paste your current CV text here" />
           <div className="flex justify-end gap-2">
-            <Button variant="ghost" onClick={() => setPasteOpen(false)}>Cancel</Button>
-            <Button onClick={runParse} disabled={parsing}>
+            <Button variant="ghost" onClick={() => { setImportOpen(false); setFile(null); }}>Cancel</Button>
+            <Button onClick={runParse} disabled={parsing || (!file && !paste.trim())}>
               {parsing ? <Loader2 className="animate-spin" /> : <Check />}
-              Propose entries
+              {parsing ? "Reading your CV…" : "Propose entries"}
             </Button>
           </div>
           <p className="text-sm text-muted-foreground">You'll confirm each entry before anything is saved.</p>
@@ -287,7 +297,14 @@ export function CareerEditor({ initialProposals = [] }: { initialProposals?: Pro
       ) : (
         <div className="flex gap-2">
           <Button variant="outline" onClick={() => setEditing("new")} disabled={editing === "new"}><Plus /> Add entry</Button>
-          <Button variant="ghost" onClick={() => setPasteOpen(true)}>Paste CV</Button>
+          <Button
+            variant="ghost"
+            onClick={() => setImportOpen(true)}
+            disabled={proposals.length > 0}
+            title={proposals.length > 0 ? "Confirm or discard the entries you're checking first" : undefined}
+          >
+            Upload or paste CV
+          </Button>
         </div>
       )}
     </div>
