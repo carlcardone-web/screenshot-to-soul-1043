@@ -4,6 +4,7 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { validateResume, type ResumeContent, type ResumeSection } from "@/lib/resume";
 import { selectResumeEntries } from "@/lib/resume-selection";
 import { separateCareerLocation } from "@/lib/career-location";
+import { jobPostingFromHtml } from "@/lib/job-posting";
 
 const MODEL = "openai/gpt-6-astra" as const;
 
@@ -128,6 +129,18 @@ export type ExtractedJob = {
   team: string | null;
   location: string | null;
   level: string | null;
+  work_style: string | null;
+  employment_type: string | null;
+  salary_range: string | null;
+  posting_deadline: string | null;
+  responsibilities: string[];
+  must_haves: string[];
+  nice_to_haves: string[];
+  skills: string[];
+  company_about: string | null;
+  company_values: string[];
+  benefits: string[];
+  apply_steps: string | null;
   requirements: string[];
   description_text: string;
 };
@@ -136,6 +149,7 @@ function htmlToText(html: string) {
   return html
     .replace(/<script[\s\S]*?<\/script>/gi, " ")
     .replace(/<style[\s\S]*?<\/style>/gi, " ")
+    .replace(/<(nav|footer|header)[\s\S]*?<\/\1>/gi, " ")
     .replace(/<\/(p|div|li|h\d|br)>/gi, "\n")
     .replace(/<[^>]+>/g, " ")
     .replace(/&nbsp;/g, " ")
@@ -144,6 +158,34 @@ function htmlToText(html: string) {
     .replace(/\n\s*\n+/g, "\n")
     .trim();
 }
+
+const JOB_INSTRUCTIONS = [
+  "Extract ONE structured job record from the text. The text may be a whole copied web page: ignore navigation, cookie banners, footers, other job listings, 'similar jobs' and ads; focus only on the main job posting.",
+  "Copy facts from the posting only; never invent. Use null or [] when not stated.",
+  "work_style: remote / hybrid / on-site if stated. employment_type: e.g. full-time, part-time, contract. salary_range: as written. posting_deadline: application deadline as written.",
+  "responsibilities: concise bullets of what the person will do.",
+  "must_haves: required qualifications/experience. nice_to_haves: preferred/meritorious/bonus items. Split carefully based on wording ('required', 'must' vs 'nice to have', 'meritorious', 'bonus', 'preferred'). If unclear, put in must_haves.",
+  "skills: specific skills, tools, platforms and languages mentioned (short names).",
+  "company_about: 1–3 sentences on what the company does, from the posting. company_values: stated values/culture keywords. benefits: stated perks.",
+  "apply_steps: how to apply / process and any contact person named in the posting, as written.",
+  "requirements: must_haves followed by nice_to_haves.",
+  "description_text: clean plain-text version of the role description only (max ~3000 chars).",
+].join("\n");
+
+const JOB_SCHEMA: Schema = {
+  type: "object",
+  additionalProperties: false,
+  required: ["company", "title", "team", "location", "level", "work_style", "employment_type", "salary_range", "posting_deadline", "responsibilities", "must_haves", "nice_to_haves", "skills", "company_about", "company_values", "benefits", "apply_steps", "requirements", "description_text"],
+  properties: {
+    company: nstr, title: str, team: nstr, location: nstr, level: nstr,
+    work_style: nstr, employment_type: nstr, salary_range: nstr, posting_deadline: nstr,
+    responsibilities: strArr, must_haves: strArr, nice_to_haves: strArr, skills: strArr,
+    company_about: nstr, company_values: strArr, benefits: strArr, apply_steps: nstr,
+    requirements: strArr, description_text: str,
+  },
+};
+
+const structureJob = (text: string) => askJson<ExtractedJob>(JOB_INSTRUCTIONS, text, "job", JOB_SCHEMA);
 
 export const extractJob = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
@@ -158,35 +200,44 @@ export const extractJob = createServerFn({ method: "POST" })
     let text = data.text;
     const source_url: string | null = data.url || null;
     if (!text && source_url) {
+      let html = "";
       try {
         const res = await fetch(source_url, { headers: { "user-agent": "Mozilla/5.0 Pathfinder" } });
         if (!res.ok) throw new Error(String(res.status));
-        text = htmlToText(await res.text()).slice(0, 40000);
+        html = await res.text();
       } catch {
         throw new Error("Couldn't open that page. Paste the job text instead.");
       }
+      const structured = jobPostingFromHtml(html);
+      text = (structured && structured.length > 200 ? structured : htmlToText(html)).slice(0, 40000);
       if (text.length < 200) throw new Error("That page had too little text. Paste the job text instead.");
     }
-    const job = await askJson<ExtractedJob>(
-      "Extract a structured job record from a job posting. Copy facts from the text only; use null when absent. requirements: concise list of each stated requirement or qualification. description_text: a clean plain-text version of the role description (max ~3000 chars).",
-      text,
-      "job",
-      {
-        type: "object",
-        additionalProperties: false,
-        required: ["company", "title", "team", "location", "level", "requirements", "description_text"],
-        properties: {
-          company: nstr,
-          title: str,
-          team: nstr,
-          location: nstr,
-          level: nstr,
-          requirements: strArr,
-          description_text: str,
-        },
-      },
-    );
+    const job = await structureJob(text);
     return { ...job, source_url };
+  });
+
+export const reextractJob = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: { jobId: string }) => {
+    if (typeof d?.jobId !== "string") throw new Error("Missing job");
+    return d;
+  })
+  .handler(async ({ data, context }) => {
+    const { data: job } = await context.supabase.from("jobs").select("*").eq("id", data.jobId).single();
+    if (!job) throw new Error("Job not found");
+    const source = [job.title && `Title: ${job.title}`, job.company && `Company: ${job.company}`, job.location && `Location: ${job.location}`, job.requirements.length && `Requirements:\n- ${job.requirements.join("\n- ")}`, job.description_text].filter(Boolean).join("\n");
+    if (source.length < 50) throw new Error("This job has too little saved text to re-read.");
+    const x = await structureJob(source);
+    const patch = {
+      team: job.team ?? x.team, level: job.level ?? x.level, location: job.location ?? x.location,
+      work_style: x.work_style, employment_type: x.employment_type, salary_range: x.salary_range, posting_deadline: x.posting_deadline,
+      responsibilities: x.responsibilities, must_haves: x.must_haves, nice_to_haves: x.nice_to_haves, skills: x.skills,
+      company_about: x.company_about, company_values: x.company_values, benefits: x.benefits, apply_steps: x.apply_steps,
+      requirements: x.requirements.length ? x.requirements : job.requirements,
+    };
+    const { data: saved, error } = await context.supabase.from("jobs").update(patch).eq("id", job.id).select().single();
+    if (error) throw new Error(error.message);
+    return saved;
   });
 
 // ---------- Resume generation ----------
