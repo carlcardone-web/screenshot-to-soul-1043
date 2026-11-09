@@ -27,7 +27,7 @@ export function jobPostingFromHtml(html: string): string | null {
   const re = /<script[^>]*type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi;
   let m: RegExpExecArray | null;
   while ((m = re.exec(html))) {
-    try { collect(JSON.parse(m[1].trim()), postings); } catch { /* ignore malformed */ }
+    try { collect(JSON.parse((m[1] ?? "").trim()), postings); } catch { /* ignore malformed */ }
   }
   const p = postings[0];
   if (!p) return null;
