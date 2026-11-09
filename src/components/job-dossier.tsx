@@ -57,19 +57,24 @@ export function JobDossier({ job, userId, onChange }: { job: Job; userId: string
   return (
     <section aria-label="Application details" className="space-y-8">
       <div className="space-y-4">
-        <h3 className="text-sm font-medium uppercase tracking-wide text-muted-foreground">Application notes</h3>
+        <div>
+          <h3 className="text-sm font-medium uppercase tracking-wide text-muted-foreground">Your notes for this job</h3>
+          <p className="mt-1 text-sm text-muted-foreground">Only what's specific to this application. Your salary target and strengths live once in Career → Your preferences.</p>
+        </div>
         <div className="grid gap-3 sm:grid-cols-3">
-          {field("salary_target", "Target salary", "e.g. €80k")}
           {field("referral_source", "Referral / source", "e.g. Anna via LinkedIn")}
           <div className="space-y-1.5">
-            <Label htmlFor="deadline">Deadline</Label>
+            <Label htmlFor="deadline">Your deadline</Label>
             <Input id="deadline" type="date" defaultValue={job.deadline ?? ""} onBlur={(e) => e.target.value !== (job.deadline ?? "") && saveJob({ deadline: e.target.value || null })} />
           </div>
+          {field("salary_target", "Salary for this role", "Leave blank to use your preference")}
         </div>
-        <div className="space-y-1.5">
-          <Label>Company values and themes to emphasise</Label>
-          <TagInput value={job.company_themes} onChange={(v) => saveJob({ company_themes: v })} />
-        </div>
+        {job.company_themes.length > 0 && (
+          <div className="space-y-1.5">
+            <Label>Extra themes for this role</Label>
+            <TagInput value={job.company_themes} onChange={(v) => saveJob({ company_themes: v })} />
+          </div>
+        )}
         <div className="space-y-1.5">
           <Label htmlFor="job-notes">Notes</Label>
           <Textarea id="job-notes" rows={4} defaultValue={job.notes ?? ""} placeholder="Why you fit, what you learned about the team, interview prep…" onBlur={(e) => e.target.value !== (job.notes ?? "") && saveJob({ notes: e.target.value || null })} />
