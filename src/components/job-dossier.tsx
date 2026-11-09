@@ -31,13 +31,13 @@ export function JobDossier({ job, userId, onChange }: { job: Job; userId: string
 
   const addContact = async () => {
     const { data, error } = await supabase.from("job_contacts").insert({ job_id: job.id, user_id: userId, name: "New contact" }).select().single();
-    if (error) return toast.error(error.message);
+    if (error) { toast.error(error.message); return; }
     setContacts((c) => [...c, data]);
   };
   const editContact = (id: string, patch: Partial<Contact>) => setContacts((c) => c.map((x) => (x.id === id ? { ...x, ...patch } : x)));
   const saveContact = async (contact: Contact) => {
     const { id, name, role, relationship, email, link, notes } = contact;
-    if (!name.trim()) return toast.error("Contacts need a name.");
+    if (!name.trim()) { toast.error("Contacts need a name."); return; }
     const { error } = await supabase.from("job_contacts").update({ name, role, relationship, email, link, notes }).eq("id", id);
     if (error) toast.error(error.message);
   };
@@ -92,7 +92,7 @@ export function JobDossier({ job, userId, onChange }: { job: Job; userId: string
                   <Input aria-label="Title" value={c.role ?? ""} onChange={(e) => editContact(c.id, { role: e.target.value || null })} onBlur={() => saveContact(c)} placeholder="Title" />
                   <Select value={c.relationship} onValueChange={(v) => { const next = { ...c, relationship: v }; editContact(c.id, { relationship: v }); saveContact(next); }}>
                     <SelectTrigger aria-label="Relationship"><SelectValue /></SelectTrigger>
-                    <SelectContent>{RELATIONSHIPS.map((r) => <SelectItem key={r} value={r}>{r[0].toUpperCase() + r.slice(1)}</SelectItem>)}</SelectContent>
+                    <SelectContent>{RELATIONSHIPS.map((r) => <SelectItem key={r} value={r}>{r.charAt(0).toUpperCase() + r.slice(1)}</SelectItem>)}</SelectContent>
                   </Select>
                   <Input aria-label="Email" type="email" value={c.email ?? ""} onChange={(e) => editContact(c.id, { email: e.target.value || null })} onBlur={() => saveContact(c)} placeholder="Email" />
                   <Input aria-label="Profile link" value={c.link ?? ""} onChange={(e) => editContact(c.id, { link: e.target.value || null })} onBlur={() => saveContact(c)} placeholder="LinkedIn or profile link" className="sm:col-span-2" />
