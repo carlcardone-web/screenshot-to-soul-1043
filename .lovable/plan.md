@@ -23,6 +23,12 @@ The form changes with the selected type, rather than asking for employer, dates 
 - **Tool:** Salesforce, with usage details only if you supply them; the CV names the tool but does not explain its use.
 - **Certification:** A credential actually awarded by an issuer. MEDDPICC training alone must not become an invented certification.
 
+### Research papers and academic work
+- Education describes degrees, programmes and their thesis work, not a general list of published papers.
+- Research employment belongs under Role, with responsibilities and contributions.
+- With the current six types, an authored or co-authored paper can be an Achievement: title as the entry name, journal/publisher as organisation, publication date in the date fields, and authorship/contribution plus citation or DOI/link in the description. Do not infer authorship merely from participation in a research lab.
+- For someone with several papers, a dedicated Publications type would provide a clearer collection with paper title, authors, journal or conference, publication date, DOI/link and personal contribution. Adding this type is a separate scope decision to settle before implementing the forms.
+
 ## Form changes
 - Apply the same type-specific form to adding entries, editing saved entries and reviewing uploaded CV proposals, including onboarding.
 - Use clear, type-specific labels and examples, with more room for responsibilities and evidence.
