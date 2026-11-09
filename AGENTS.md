@@ -28,3 +28,8 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Project rules
+- AI calls (CV parsing, job extraction, resume generation) live in `src/lib/ai.functions.ts` as auth-protected server functions using the Lovable AI Gateway — the stack forbids new edge functions.
+- Resume safeguard: every generated bullet is passed through `validateResume` in `src/lib/resume.ts` server-side before saving; keep it pure and covered by `src/test/resume-validate.test.ts`.
+- Signed-in pages sit under the client-only `_app` layout because the session lives in browser storage.

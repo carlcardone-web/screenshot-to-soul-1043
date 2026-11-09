@@ -1,0 +1,224 @@
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { useServerFn } from "@tanstack/react-start";
+import { useEffect, useMemo, useState } from "react";
+import { ArrowLeft, FileDown, Loader2, Sparkles, Trash2 } from "lucide-react";
+import { toast } from "sonner";
+import { supabase } from "@/integrations/supabase/client";
+import type { Database } from "@/integrations/supabase/types";
+import { useAuth } from "@/lib/auth";
+import { generateResume } from "@/lib/ai.functions";
+import type { ResumeBullet, ResumeContent } from "@/lib/resume";
+import { exportDocx, exportPdf } from "@/lib/export";
+import { Button } from "@/components/ui/button";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+import { JOB_STATUSES, statusLabel } from "@/components/status-chip";
+
+export const Route = createFileRoute("/_app/jobs/$id")({
+  head: () => ({
+    meta: [
+      { title: "Job details — Pathfinder" },
+      { name: "description", content: "Job details, status and a tailored resume backed by your career entries." },
+      { property: "og:title", content: "Job details — Pathfinder" },
+      { property: "og:description", content: "Job details and a tailored, source-backed resume." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
+    ],
+  }),
+  component: JobDetail,
+});
+
+type Job = Database["public"]["Tables"]["jobs"]["Row"];
+type Entry = Database["public"]["Tables"]["career_entries"]["Row"];
+type Resume = Database["public"]["Tables"]["resumes"]["Row"];
+
+function JobDetail() {
+  const { id } = Route.useParams();
+  const { user } = useAuth();
+  const navigate = useNavigate();
+  const generate = useServerFn(generateResume);
+  const [job, setJob] = useState<Job | null>(null);
+  const [entries, setEntries] = useState<Entry[]>([]);
+  const [resume, setResume] = useState<Resume | null>(null);
+  const [headline, setHeadline] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    Promise.all([
+      supabase.from("jobs").select("*").eq("id", id).maybeSingle(),
+      supabase.from("career_entries").select("*"),
+      supabase.from("resumes").select("*").eq("job_id", id).order("version", { ascending: false }).limit(1),
+      supabase.from("profiles").select("headline").maybeSingle(),
+    ]).then(([j, e, r, p]) => {
+      setJob(j.data);
+      setEntries(e.data ?? []);
+      setResume(r.data?.[0] ?? null);
+      setHeadline(p.data?.headline ?? null);
+    });
+  }, [id]);
+
+  const byId = useMemo(() => new Map(entries.map((e) => [e.id, e])), [entries]);
+
+  if (!job) return <Loader2 className="mx-auto mt-24 animate-spin text-muted-foreground" />;
+
+  const content = resume?.content_json as unknown as ResumeContent | undefined;
+  const name = (user?.user_metadata?.["full_name"] as string | undefined) ?? user?.email?.split("@")[0] ?? "";
+  const header = { name, headline, contact: user?.email ?? null };
+
+  const setStatus = async (status: Job["status"]) => {
+    setJob({ ...job, status });
+    const { error } = await supabase.from("jobs").update({ status }).eq("id", job.id);
+    if (error) toast.error(error.message);
+  };
+
+  const run = async () => {
+    setBusy(true);
+    try {
+      const r = await generate({ data: { jobId: job.id } });
+      setResume(r);
+      const removed = (r.content_json as unknown as ResumeContent).removed?.length ?? 0;
+      toast.success(removed ? `Resume ready. ${removed} line(s) removed as unsupported.` : "Resume ready.");
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Generation failed");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const del = async () => {
+    await supabase.from("jobs").delete().eq("id", job.id);
+    navigate({ to: "/jobs" });
+  };
+
+  return (
+    <TooltipProvider delayDuration={100}>
+      <div className="space-y-10">
+        <Link to="/jobs" className="inline-flex items-center gap-1 text-sm text-muted-foreground no-underline hover:text-foreground">
+          <ArrowLeft className="size-4" /> Jobs
+        </Link>
+
+        <section className="space-y-4">
+          <div className="flex items-start justify-between gap-4">
+            <div>
+              <h1>{job.title}</h1>
+              <p className="mt-1 text-muted-foreground">
+                {[job.company, job.team, job.location, job.level].filter(Boolean).join(" · ")}
+              </p>
+              {job.source_url && (
+                <a href={job.source_url} target="_blank" rel="noreferrer" className="mt-1 inline-block text-sm">View posting</a>
+              )}
+            </div>
+            <div className="w-40 shrink-0">
+              <Select value={job.status} onValueChange={(v) => setStatus(v as Job["status"])}>
+                <SelectTrigger aria-label="Status"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  {JOB_STATUSES.map((s) => (<SelectItem key={s} value={s}>{statusLabel(s)}</SelectItem>))}
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+          <div className="flex gap-2">
+            <Button onClick={run} disabled={busy}>
+              {busy ? <Loader2 className="animate-spin" /> : <Sparkles />}
+              {resume ? "Regenerate resume" : "Generate resume"}
+            </Button>
+            <Button variant="ghost" onClick={del} aria-label="Delete job"><Trash2 /></Button>
+          </div>
+        </section>
+
+        <div className="grid gap-8 md:-mx-24 md:grid-cols-[1fr_1.4fr]">
+          <section className="space-y-3">
+            <h3 className="text-sm font-medium uppercase tracking-wide text-muted-foreground">Requirements</h3>
+            {job.requirements.length ? (
+              <ul className="space-y-2">
+                {job.requirements.map((r) => (
+                  <li key={r} className="rounded-lg bg-secondary px-3 py-2 text-sm">{r}</li>
+                ))}
+              </ul>
+            ) : (
+              <p className="text-sm text-muted-foreground">No requirements extracted.</p>
+            )}
+          </section>
+
+          <section className="space-y-3">
+            <div className="flex items-center justify-between">
+              <h3 className="text-sm font-medium uppercase tracking-wide text-muted-foreground">
+                Resume {resume && <span className="normal-case">· v{resume.version}</span>}
+              </h3>
+              {content && (
+                <div className="flex gap-1">
+                  <Button size="sm" variant="ghost" onClick={() => exportPdf(content, header, job.title)}><FileDown /> PDF</Button>
+                  <Button size="sm" variant="ghost" onClick={() => exportDocx(content, header, job.title)}><FileDown /> DOCX</Button>
+                </div>
+              )}
+            </div>
+            {!content ? (
+              <div className="rounded-xl border border-dashed border-border px-6 py-12 text-center text-sm text-muted-foreground">
+                Generate a resume tailored to this job. Every line will point to one of your career entries.
+              </div>
+            ) : (
+              <div className="space-y-6 rounded-xl border border-border p-6">
+                <div>
+                  <div className="text-lg font-medium">{header.name}</div>
+                  {headline && <div className="text-sm text-muted-foreground">{headline}</div>}
+                </div>
+                {content.summary && (
+                  <div className="space-y-1.5">
+                    <div className="text-sm font-semibold">Summary</div>
+                    <SourcedLine bullet={content.summary} byId={byId} plain />
+                  </div>
+                )}
+                {content.sections.map((s) => (
+                  <div key={s.heading} className="space-y-1.5">
+                    <div className="text-sm font-semibold">{s.heading}</div>
+                    <ul className="space-y-1">
+                      {s.bullets.map((b, i) => (<SourcedLine key={i} bullet={b} byId={byId} />))}
+                    </ul>
+                  </div>
+                ))}
+                {content.removed?.length > 0 && (
+                  <div className="space-y-1.5 border-t border-border pt-4">
+                    {content.removed.map((r, i) => (
+                      <p key={i} className="text-sm text-muted-foreground">
+                        <span className="line-through">{r.text}</span>{" "}
+                        <span className="text-destructive">— {r.reason}</span>
+                      </p>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+          </section>
+        </div>
+      </div>
+    </TooltipProvider>
+  );
+}
+
+function SourcedLine({ bullet, byId, plain }: { bullet: ResumeBullet; byId: Map<string, Entry>; plain?: boolean }) {
+  const Tag = plain ? "p" : "li";
+  return (
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <Tag className={`cursor-default rounded px-1 -mx-1 text-sm hover:bg-gold-soft ${plain ? "" : "list-inside list-disc"}`}>
+          {bullet.text}
+        </Tag>
+      </TooltipTrigger>
+      <TooltipContent side="left" className="max-w-xs space-y-1.5 border border-border bg-background p-3 text-foreground">
+        <div className="text-xs uppercase tracking-wide text-muted-foreground">Source</div>
+        {bullet.source_entry_ids.map((id) => {
+          const e = byId.get(id);
+          return e ? (
+            <div key={id} className="text-xs">
+              <span className="font-medium">{e.title}</span>
+              {e.organisation && <span className="text-muted-foreground"> · {e.organisation}</span>}
+              {e.metric && <span className="text-gold-foreground"> · {e.metric}</span>}
+            </div>
+          ) : (
+            <div key={id} className="text-xs text-destructive">Entry deleted</div>
+          );
+        })}
+      </TooltipContent>
+    </Tooltip>
+  );
+}
