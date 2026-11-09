@@ -124,8 +124,9 @@ export function CareerEditor({ initialProposals = [] }: { initialProposals?: Pro
   const [entries, setEntries] = useState<Entry[]>([]);
   const [loading, setLoading] = useState(true);
   const [editing, setEditing] = useState<string | "new" | null>(null);
-  const [pasteOpen, setPasteOpen] = useState(false);
+  const [importOpen, setImportOpen] = useState(false);
   const [paste, setPaste] = useState("");
+  const [file, setFile] = useState<File | null>(null);
   const [parsing, setParsing] = useState(false);
   const [proposals, setProposals] = useState<ProposedEntry[]>(initialProposals);
 
@@ -167,11 +168,14 @@ export function CareerEditor({ initialProposals = [] }: { initialProposals?: Pro
   const runParse = async () => {
     setParsing(true);
     try {
-      const res = await parse({ data: { text: paste } });
+      const text = file ? await readCvFile(file) : paste;
+      if (text.trim().length < 20) throw new Error("We couldn't find text in that file. Try pasting it instead.");
+      const res = await parse({ data: { text } });
       setProposals(res.entries);
-      setPasteOpen(false);
+      setImportOpen(false);
       setPaste("");
-      if (!res.entries.length) toast("No entries found in that text.");
+      setFile(null);
+      if (!res.entries.length) toast("No entries found in that CV.");
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Couldn't read that CV.");
     } finally {
