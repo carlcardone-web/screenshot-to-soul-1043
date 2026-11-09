@@ -12,6 +12,7 @@ The form changes with the selected type, rather than asking for employer, dates 
 | **Skill** | Skill name, evidence of how you have used it | Keywords |
 | **Tool** | Tool name, how you used it and for what | Keywords |
 | **Certification** | Certification name, issuing organisation, issue date | Expiry date, credential details, keywords |
+| **Publication** | Paper title, authors, journal or conference, publication date, your contribution | DOI or publication link, keywords |
 
 “Main fields” means the fields shown prominently, not that every field becomes mandatory. Only the entry name is required; unknown dates and missing details stay blank.
 
@@ -26,8 +27,8 @@ The form changes with the selected type, rather than asking for employer, dates 
 ### Research papers and academic work
 - Education describes degrees, programmes and their thesis work, not a general list of published papers.
 - Research employment belongs under Role, with responsibilities and contributions.
-- With the current six types, an authored or co-authored paper can be an Achievement: title as the entry name, journal/publisher as organisation, publication date in the date fields, and authorship/contribution plus citation or DOI/link in the description. Do not infer authorship merely from participation in a research lab.
-- For someone with several papers, a dedicated Publications type would provide a clearer collection with paper title, authors, journal or conference, publication date, DOI/link and personal contribution. Adding this type is a separate scope decision to settle before implementing the forms.
+- Add a dedicated Publications type and group for authored or co-authored papers, with paper title, authors, journal or conference, publication date, DOI/link and personal contribution. Do not infer authorship merely from participation in a research lab.
+- Do not automatically move existing achievements or education entries into Publications. New imports recognise papers only when the source explicitly identifies them.
 
 ## Form changes
 - Apply the same type-specific form to adding entries, editing saved entries and reviewing uploaded CV proposals, including onboarding.
@@ -43,9 +44,11 @@ The form changes with the selected type, rather than asking for employer, dates 
 - Continue letting users save incomplete but named entries, without fabricating supporting evidence.
 
 ## Technical approach
-- Use a shared browser-safe field configuration keyed by the existing six career entry types.
-- Keep the existing career-entry columns and AI import format. Map type-specific labels onto those fields: company/institution/issuer use organisation; evidence/use/study details use description; certification issue/expiry use the date fields.
-- Reuse the existing grouping and location-normalisation helpers on saves and CV review. No changes to generation, fit scoring, storage permissions or resume content.
+- Use a shared browser-safe field configuration keyed by all seven career entry types.
+- Keep existing career-entry columns for the six current types. Map type-specific labels onto those fields: company/institution/issuer use organisation; evidence/use/study details use description; certification issue/expiry use the date fields.
+- Add the publication enum value and nullable authors, publication venue, publication date and DOI/link fields through an additive schema change; preserve existing ownership policies and grants. Use title for the paper name and description for the applicant's contribution.
+- Update CV parsing, grouping and citation-context projections to recognise publications and retain their supplied metadata. Ensure preview and export can include cited publication facts without treating the journal as an employer or inventing authorship. No changes to fit classification rules or automatic regeneration of saved documents.
+- Reuse the existing grouping and location-normalisation helpers on saves and CV review.
 - Record the shared form configuration convention in AGENTS.md when implemented.
 
 ## Verification
@@ -53,3 +56,4 @@ The form changes with the selected type, rather than asking for employer, dates 
 - Run the existing CV-import, grouping and location tests alongside the new tests.
 - Check the signed-in Career page on desktop and mobile, edit a real entry without changing its facts, save, reload and confirm the details remain intact.
 - Check CV proposal review uses the same type-specific fields.
+- Test publication grouping, source metadata preservation and citation-safe resume inclusion; verify creating, editing and reloading a publication with explicit sample details, then remove the test entry.
