@@ -96,7 +96,7 @@ export function JobFit({ job, entries }: { job: Job; entries: Entry[] }) {
                 const rs = content.requirements.filter((r) => r.status === s).sort((a, b) => (a.kind === b.kind ? 0 : a.kind === "must" ? -1 : 1));
                 if (!rs.length) return null;
                 return (
-                  <div key={s} className={`rounded-lg border p-4 ${STATUS[s].cls.split(" ")[0]}`}>
+                  <div key={s} className={`rounded-lg border p-4 beam ${STATUS[s].cls.split(" ")[0]}`}>
                     <div className="mb-3 flex items-center justify-between gap-2">
                       <h4 className={`text-sm font-medium ${STATUS[s].cls.split(" ")[1]}`}>{STATUS[s].label}</h4>
                       <span className="text-xs text-muted-foreground">{rs.length}</span>

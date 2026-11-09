@@ -51,7 +51,7 @@ function EntryForm({
   const nul = (v: string) => (v.trim() ? v : null);
   return (
     <form
-      className="space-y-3 rounded-xl border border-border p-4"
+      className="space-y-3 rounded-xl border border-border p-4 beam"
       onSubmit={async (ev) => {
         ev.preventDefault();
         if (!e.title.trim()) {
@@ -214,7 +214,7 @@ export function CareerEditor({ initialProposals = [] }: { initialProposals?: Pro
   return (
     <div className="space-y-6">
       {current && (
-        <div className="space-y-3 rounded-xl border border-gold bg-gold-soft/40 p-4">
+        <div className="space-y-3 rounded-xl border border-gold bg-gold-soft/40 p-4 beam">
           <div className="flex items-center justify-between text-sm">
             <span className="font-medium">{CAREER_TYPE_LABELS[current.type]} · Confirm proposed entry</span>
             <span className="text-muted-foreground">{proposals.length} left</span>

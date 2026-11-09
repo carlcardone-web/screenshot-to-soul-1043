@@ -99,7 +99,7 @@ function JobsPage() {
           <p className="text-muted-foreground">No jobs yet. Paste a link or a job description to start.</p>
         </div>
       ) : (
-        <ul className="divide-y divide-border rounded-xl border border-border">
+        <ul className="divide-y divide-border rounded-xl border border-border beam">
           {jobs.map((j) => (
             <li key={j.id}>
               <Link to="/jobs/$id" params={{ id: j.id }} className="flex items-center justify-between gap-4 px-5 py-4 text-foreground no-underline hover:bg-secondary">
@@ -115,7 +115,7 @@ function JobsPage() {
       )}
 
       <Dialog open={open} onOpenChange={(o) => (o ? setOpen(true) : close())}>
-        <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-xl">
+        <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-xl beam">
           <DialogHeader>
             <DialogTitle>{draft ? "Check the details" : "Add a job"}</DialogTitle>
           </DialogHeader>

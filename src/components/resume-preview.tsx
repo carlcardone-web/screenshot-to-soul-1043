@@ -11,7 +11,7 @@ export function ResumePreview({ content, header, entries, template, renderBullet
   renderBullet: (bullet: ResumeBullet, plain?: boolean) => ReactNode;
 }) {
   return (
-    <article aria-label={`${RESUME_TEMPLATES[template].label} resume preview`} className={`resume-sheet resume-${template}`}>
+    <article aria-label={`${RESUME_TEMPLATES[template].label} resume preview`} className={`resume-sheet resume-${template} beam`}>
       <header className="resume-header">
         <div className="resume-name">{header.name || "Resume"}</div>
         {header.headline && <p className="resume-headline">{header.headline}</p>}
