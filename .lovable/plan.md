@@ -9,6 +9,15 @@ Today every job page has a large "Application notes" block (target salary, refer
 
 ## What you'll see
 
+### 0. Job page split into tabs
+Each job (e.g. Influencer Marketing at Jollyroom) keeps a short header (title, company, status, link to posting) and then four separate tabs:
+- **Job details** — the structured posting breakdown (section 2).
+- **Resume** — template choice, entries for this role, generate, preview and downloads.
+- **Cover letter** — placeholder for now ("coming next"), ready for the cover letter step.
+- **Notes & contacts** — referral, deadline, contacts, private notes (section 3).
+
+The open tab is remembered in the page address, so links and refresh land on the same tab.
+
 ### 1. Career page — new "Your preferences" card
 - Target salary (and currency), preferred work style (remote / hybrid / on-site), locations, notice period.
 - Values and strengths to emphasise (tags), a short personal pitch.
@@ -25,9 +34,9 @@ When you read a link or paste text, the AI fills richer, clearly separated secti
 
 Each section is a compact, collapsible card. Requirements become two short lists with clear labels.
 
-### 3. Job page — "Application notes" becomes a button
-- A small "Notes & contacts" button opens a side panel with: referral / source, deadline override, contacts, private notes, and an optional "salary for this role" override that falls back to your preference.
-- The big always-visible form is removed from the page.
+### 3. Notes & contacts tab (replaces the big "Application notes" block)
+- Referral / source, deadline override, contacts, private notes, and an optional "salary for this role" override that falls back to your preference.
+- Compact layout; no longer shown alongside the job description or resume.
 
 ### 4. Smarter reading of pasted content
 - If you paste the whole web page (menus, cookie banners, other listings), the AI is told to ignore that noise and isolate the one job.
@@ -41,5 +50,5 @@ Fit analysis and cover letters will combine: your preferences + career entries +
 - Migration (additive): new `user_preferences` table (one row per user, RLS-owned, grants) with salary_target, salary_currency, work_style, preferred_locations[], notice_period, emphasis_themes[], pitch.
 - Jobs: add nullable/defaulted columns `salary_range`, `work_style`, `employment_type`, `responsibilities[]`, `must_haves[]`, `nice_to_haves[]`, `skills[]`, `company_about`, `company_values[]`, `benefits[]`, `apply_steps`. Backfill `must_haves` from `requirements`. Keep `salary_target`, `company_themes` as per-job overrides (comment them as optional overrides).
 - `extractJob` in `src/lib/ai.functions.ts`: expanded JSON schema + noise-isolation instructions; JSON-LD `JobPosting` detection before HTML stripping; new `reextractJob({ jobId })` server fn.
-- New `src/components/job-breakdown.tsx`; `job-dossier.tsx` moves into a Sheet opened by a button; new preferences card in `career-editor` area.
+- New `src/components/job-breakdown.tsx`; `jobs.$id.tsx` restructured into shadcn Tabs with a `tab` search param (details | resume | cover-letter | notes); resume UI extracted into its own component; `job-dossier.tsx` becomes the Notes tab; new preferences card in `career-editor` area.
 - Pure helper for JSON-LD parsing with a small test.
