@@ -50,6 +50,13 @@
       "when": 1794252113474,
       "tag": "0006_career_consultation",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1794252275861,
+      "tag": "0007_approve_consultation_proposal",
+      "breakpoints": true
     }
   ]
 }

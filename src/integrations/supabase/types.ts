@@ -484,7 +484,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      approve_consultation_proposal: {
+        Args: { edited_entry: Json; proposal_id: string }
+        Returns: string
+      }
     }
     Enums: {
       career_entry_type:
