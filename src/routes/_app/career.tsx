@@ -1,6 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { CareerEditor } from "@/components/career-editor";
 import { PreferencesCard } from "@/components/preferences-card";
+import { useState } from "react";
+import { WorkConsultation } from "@/components/work-consultation";
 
 export const Route = createFileRoute("/_app/career")({
   head: () => ({
@@ -13,14 +15,22 @@ export const Route = createFileRoute("/_app/career")({
       { name: "twitter:card", content: "summary" },
     ],
   }),
-  component: () => (
+  component: CareerPage,
+});
+
+function CareerPage() {
+  const [revision, setRevision] = useState(0);
+  return (
     <div className="space-y-8">
-      <div>
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div>
         <h1>Career entries</h1>
         <p className="mt-2 text-muted-foreground">Every resume line is built only from these.</p>
+        </div>
+        <WorkConsultation onSaved={() => setRevision((r) => r + 1)} />
       </div>
       <PreferencesCard />
-      <CareerEditor />
+      <CareerEditor key={revision} />
     </div>
-  ),
-});
+  );
+}
