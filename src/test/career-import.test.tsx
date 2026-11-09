@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("@tanstack/react-start", () => ({ useServerFn: () => async () => ({ entries: [] }) }));
@@ -15,8 +15,9 @@ vi.mock("@/integrations/supabase/client", () => ({
 import { CareerEditor } from "@/components/career-editor";
 
 describe("Career entries CV import", () => {
-  it("opens a CV upload accepting PDF, Word and text files", () => {
+  it("opens a CV upload accepting PDF, Word and text files", async () => {
     const { container } = render(<CareerEditor />);
+    await act(async () => {});
 
     fireEvent.click(screen.getByRole("button", { name: /upload or paste cv/i }));
 
@@ -28,8 +29,9 @@ describe("Career entries CV import", () => {
     expect(screen.getByPlaceholderText(/paste your current cv text/i)).toBeInTheDocument();
   });
 
-  it("won't propose entries until a file or pasted text is given", () => {
+  it("won't propose entries until a file or pasted text is given", async () => {
     render(<CareerEditor />);
+    await act(async () => {});
 
     fireEvent.click(screen.getByRole("button", { name: /upload or paste cv/i }));
 
