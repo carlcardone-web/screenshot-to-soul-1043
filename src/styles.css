@@ -186,3 +186,18 @@
   .resume-contemporary .resume-entry-structured { padding-left: 0; }
   .resume-contemporary .resume-dates { position: static; width: auto; margin-top: 3px; }
 }
+
+/* Working state: a slow gold → satin purple beam travelling around the border only. Background stays white. */
+@property --beam-angle { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
+@keyframes beam-spin { to { --beam-angle: 360deg; } }
+@keyframes beam-breathe { 0%, 100% { opacity: 0.55; } 50% { opacity: 1; } }
+.beam-border { position: relative; isolation: isolate; }
+.beam-border::before, .beam-border::after {
+  content: ""; position: absolute; inset: -1px; border-radius: inherit; padding: 2px; pointer-events: none;
+  background: conic-gradient(from var(--beam-angle), var(--gold), var(--primary), var(--gold-soft), var(--primary), var(--gold));
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor; mask-composite: exclude;
+  animation: beam-spin 4s linear infinite;
+}
+.beam-border::after { filter: blur(6px); animation: beam-spin 4s linear infinite, beam-breathe 2.4s ease-in-out infinite; z-index: -1; }
+@media (prefers-reduced-motion: reduce) { .beam-border::before, .beam-border::after { animation: none; } }
