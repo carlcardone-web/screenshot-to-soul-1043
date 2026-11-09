@@ -153,6 +153,14 @@
 }
 
 .resume-sheet { background: var(--background); color: var(--foreground); border: 1px solid var(--border); padding: 36px; min-height: 760px; overflow-wrap: anywhere; font-size: 14px; line-height: 1.55; }
+:root { --resume-accent: oklch(0.34 0.085 255); }
+.resume-contemporary { font-family: Arial, sans-serif; }
+.resume-contemporary .resume-name, .resume-contemporary .resume-headline, .resume-contemporary .resume-section-title { color: var(--resume-accent); }
+.resume-contemporary .resume-section-title { font-size: 17px; padding-bottom: 5px; border-bottom: 1px solid var(--border); }
+.resume-contemporary .resume-entry-structured { position: relative; padding-left: 104px; }
+.resume-contemporary .resume-entry-heading { display: block; }
+.resume-contemporary .resume-dates { position: absolute; top: 0; left: 0; width: 90px; text-align: left; font-weight: 700; }
+.resume-contemporary .resume-company { font-style: italic; }
 .resume-classic { font-family: Georgia, "Times New Roman", serif; }
 .resume-modern { font-family: Arial, sans-serif; padding-block: 44px; }
 .resume-header { margin-bottom: 24px; }
@@ -175,4 +183,6 @@
   .resume-sheet { padding: 22px 18px; min-height: 600px; }
   .resume-entry-heading { grid-template-columns: minmax(0, 1fr); gap: 3px; }
   .resume-dates { text-align: left; max-width: none; }
+  .resume-contemporary .resume-entry-structured { padding-left: 0; }
+  .resume-contemporary .resume-dates { position: static; width: auto; margin-top: 3px; }
 }

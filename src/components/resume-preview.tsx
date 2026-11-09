@@ -1,7 +1,7 @@
 import { Fragment, type ReactNode } from "react";
 import type { ResumeBullet, ResumeContent } from "@/lib/resume";
 import type { ExportHeader } from "@/lib/export";
-import { buildResumeLayout, type ResumeSource, type ResumeTemplate } from "@/lib/resume-layout";
+import { buildResumeLayout, RESUME_TEMPLATES, type ResumeSource, type ResumeTemplate } from "@/lib/resume-layout";
 
 export function ResumePreview({ content, header, entries, template, renderBullet }: {
   content: ResumeContent;
@@ -11,7 +11,7 @@ export function ResumePreview({ content, header, entries, template, renderBullet
   renderBullet: (bullet: ResumeBullet, plain?: boolean) => ReactNode;
 }) {
   return (
-    <article aria-label={`${template === "classic" ? "Classic professional" : "Modern minimal"} resume preview`} className={`resume-sheet resume-${template}`}>
+    <article aria-label={`${RESUME_TEMPLATES[template].label} resume preview`} className={`resume-sheet resume-${template}`}>
       <header className="resume-header">
         <div className="resume-name">{header.name || "Resume"}</div>
         {header.headline && <p className="resume-headline">{header.headline}</p>}
@@ -22,7 +22,7 @@ export function ResumePreview({ content, header, entries, template, renderBullet
         <section key={`${index}-${section.heading}`} className="resume-section">
           <h4 className="resume-section-title">{section.heading}</h4>
           {section.groups.map((group, groupIndex) => (
-            <div key={group.source?.id ?? groupIndex} className="resume-entry">
+            <div key={group.source?.id ?? groupIndex} className={`resume-entry ${group.source ? "resume-entry-structured" : ""}`}>
               {group.source && <div className="resume-entry-heading">
                 <div><h5 className="resume-role">{group.source.title}</h5>{group.source.organisation && <p className="resume-company">{group.source.organisation}</p>}</div>
                 {group.period && <p className="resume-dates">{group.period}</p>}

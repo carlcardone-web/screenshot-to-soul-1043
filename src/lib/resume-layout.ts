@@ -1,14 +1,19 @@
 import type { Database } from "@/integrations/supabase/types";
 import type { ResumeBullet, ResumeContent } from "@/lib/resume";
 
-export type ResumeTemplate = "classic" | "modern";
+export type ResumeTemplate = "classic" | "modern" | "contemporary";
 export type ResumeSource = Pick<Database["public"]["Tables"]["career_entries"]["Row"], "id" | "type" | "title" | "organisation" | "period_start" | "period_end">;
 export type ResumeGroup = { source?: ResumeSource | undefined; period: string; bullets: ResumeBullet[] };
 
 export const RESUME_TEMPLATES = {
   classic: { label: "Classic professional", font: "Georgia", pdfFont: "times", bodySize: 10.5, sectionGap: 12 },
   modern: { label: "Modern minimal", font: "Arial", pdfFont: "helvetica", bodySize: 10.5, sectionGap: 18 },
+  contemporary: { label: "Contemporary", font: "Arial", pdfFont: "helvetica", bodySize: 10.5, sectionGap: 14 },
 } as const;
+
+export function resumeHeadline(jobTitle: string): string {
+  return jobTitle.trim();
+}
 
 export function resumePeriod(source: ResumeSource): string {
   // Preserve user-provided dates; never infer a missing end date as Present.
