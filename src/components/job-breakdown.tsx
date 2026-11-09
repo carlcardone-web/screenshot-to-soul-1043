@@ -47,22 +47,22 @@ export function JobBreakdown({ job, onChange }: { job: Job; onChange: (job: Job)
   const shownGlance = glance.filter(([, v]) => v);
 
   return (
-    <div className="space-y-3">
+    <div className="grid min-w-0 items-start gap-4 break-words lg:grid-cols-2 [&>*]:min-w-0">
       {isLegacy && (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-secondary px-4 py-3 text-sm">
+        <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-xl bg-secondary px-4 py-3 text-sm lg:col-span-2">
           <span className="text-muted-foreground">This job was saved before the detailed breakdown existed.</span>
           <Button size="sm" variant="outline" onClick={run} disabled={busy}>{busy ? <Loader2 className="animate-spin" /> : <RefreshCw />} Re-read posting</Button>
         </div>
       )}
       <Section title="Role at a glance" empty={!shownGlance.length}>
-        <dl className="grid grid-cols-2 gap-x-6 gap-y-2 sm:grid-cols-4">
+        <dl className="grid grid-cols-2 gap-x-6 gap-y-4 sm:grid-cols-4 lg:grid-cols-2 xl:grid-cols-4">
           {shownGlance.map(([k, v]) => (
-            <div key={k}><dt className="text-xs text-muted-foreground">{k}</dt><dd>{v}</dd></div>
+            <div key={k} className="min-w-0"><dt className="text-xs text-muted-foreground">{k}</dt><dd>{v}</dd></div>
           ))}
         </dl>
       </Section>
       <Section title="What you'll do" empty={!job.responsibilities.length}><List items={job.responsibilities} /></Section>
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="grid gap-4 sm:grid-cols-2 lg:col-span-2">
         <Section title="Must-haves" empty={!job.must_haves.length}><List items={job.must_haves} /></Section>
         <Section title="Nice-to-haves" empty={!job.nice_to_haves.length}><List items={job.nice_to_haves} /></Section>
       </div>

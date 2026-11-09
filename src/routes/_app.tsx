@@ -33,11 +33,11 @@ function AppLayout() {
 
   return (
     <div className="min-h-screen">
-      <header className="page flex h-16 items-center justify-between">
-        <Link to="/" className="flex items-center gap-2 text-sm font-medium text-foreground no-underline">
+      <header className={`${onboarding ? "page" : "workspace"} grid h-16 grid-cols-[minmax(0,1fr)_auto] items-center gap-3 sm:flex sm:justify-between`}>
+        <Link to="/" className="flex min-w-0 items-center gap-2 text-sm font-medium text-foreground no-underline">
           <span className="size-2.5 rounded-full bg-gold" aria-hidden /> Pathfinder
         </Link>
-        <nav className="flex items-center gap-5">
+        <nav className="flex shrink-0 items-center gap-2 sm:gap-5">
           {!onboarding && (
             <>
               <Link to="/jobs" className={nav}>Jobs</Link>
@@ -47,7 +47,7 @@ function AppLayout() {
           <Button variant="ghost" size="sm" onClick={() => supabase.auth.signOut()}>Sign out</Button>
         </nav>
       </header>
-      <main className="page pb-24 pt-8">
+      <main className={`${onboarding ? "page" : "workspace"} pb-24 pt-8`}>
         <Outlet />
       </main>
     </div>

@@ -152,6 +152,16 @@
   padding-inline: 1.5rem;
 }
 
+@utility workspace {
+  margin-inline: auto;
+  width: 100%;
+  min-width: 0;
+  padding-inline: 1rem;
+  @media (min-width: 640px) { padding-inline: 1.5rem; }
+  @media (min-width: 1024px) { padding-inline: 2.5rem; }
+  @media (min-width: 1536px) { padding-inline: 3.5rem; }
+}
+
 .resume-sheet { background: var(--background); color: var(--foreground); border: 1px solid var(--border); padding: 36px; min-height: 760px; overflow-wrap: anywhere; font-size: 14px; line-height: 1.55; }
 :root { --resume-accent: oklch(0.34 0.085 255); }
 .resume-contemporary { font-family: Arial, sans-serif; }

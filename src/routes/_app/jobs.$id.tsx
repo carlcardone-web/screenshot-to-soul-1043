@@ -141,9 +141,9 @@ function JobDetail() {
         </Link>
 
         <section className="space-y-4">
-          <div className="flex flex-wrap items-start justify-between gap-4">
-            <div className="min-w-0 flex-1 basis-60">
-              <h1>{job.title}</h1>
+          <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-4 sm:flex sm:justify-between">
+            <div className="min-w-0 flex-1">
+              <h1 className="break-words">{job.title}</h1>
               <p className="mt-1 text-muted-foreground">
                 {[job.company, job.team, job.location, job.level].filter(Boolean).join(" · ")}
               </p>
@@ -151,7 +151,7 @@ function JobDetail() {
                 <a href={job.source_url} target="_blank" rel="noreferrer" className="mt-1 inline-block text-sm">View posting</a>
               )}
             </div>
-            <div className="w-40 shrink-0">
+            <div className="w-28 shrink-0 sm:w-40">
               <Select value={job.status} onValueChange={(v) => setStatus(v as Job["status"])}>
                 <SelectTrigger aria-label="Status"><SelectValue /></SelectTrigger>
                 <SelectContent>
@@ -166,7 +166,7 @@ function JobDetail() {
         </section>
 
         <Tabs value={tab} onValueChange={(v) => navigate({ to: "/jobs/$id", params: { id }, search: { tab: v }, replace: true })}>
-          <TabsList className="w-full justify-start overflow-x-auto">
+          <TabsList className="h-auto min-h-9 w-full justify-start overflow-x-auto [&>button]:shrink-0">
             <TabsTrigger value="details">Job details</TabsTrigger>
             <TabsTrigger value="resume">Resume</TabsTrigger>
             <TabsTrigger value="cover-letter">Cover letter</TabsTrigger>
@@ -209,7 +209,7 @@ function JobDetail() {
           </section>
         )}
 
-          <section className="min-w-0 space-y-3">
+          <section className="mx-auto w-full min-w-0 max-w-[850px] space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h3 className="text-sm font-medium uppercase tracking-wide text-muted-foreground">
                 Resume {resume && <span className="normal-case">· v{resume.version}</span>}
