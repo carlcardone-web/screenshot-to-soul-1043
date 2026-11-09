@@ -74,14 +74,14 @@ export function JobFit({ job, entries }: { job: Job; entries: Entry[] }) {
 
   return (
     <section aria-label="Fit analysis" className={`space-y-5 rounded-xl border border-border bg-background p-5 transition-colors beam ${busy ? "beam-active" : ""}`} aria-busy={busy}>
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
+      <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3 sm:flex sm:justify-between">
+        <div className="min-w-0">
           <h2 className="text-lg font-medium">Fit analysis</h2>
           <p className="mt-1 text-sm text-muted-foreground">
             {fit ? <>Last checked {new Date(fit.created_at).toLocaleDateString()}{stale && <span className="text-gold-foreground"> · out of date</span>}</> : "Compares this job with your career entries and preferences. No scores, only evidence."}
           </p>
         </div>
-        <Button size="sm" variant={fit ? "outline" : "default"} onClick={run} disabled={busy}>
+        <Button className="shrink-0" size="sm" variant={fit ? "outline" : "default"} onClick={run} disabled={busy}>
           {busy ? <Loader2 className="animate-spin" /> : fit ? <RefreshCw /> : <Sparkles />}{fit ? "Re-run" : "Run fit check"}
         </Button>
       </div>
@@ -91,12 +91,12 @@ export function JobFit({ job, entries }: { job: Job; entries: Entry[] }) {
           <div className="space-y-3">
             <h3 className="text-sm font-medium uppercase tracking-wide text-muted-foreground">Requirements check</h3>
             {[count("must"), count("nice")].filter(Boolean).map((c) => <p key={c} className="text-sm text-muted-foreground">{c}</p>)}
-            <div className="grid gap-3">
+            <div className="grid items-start gap-5 lg:grid-cols-2">
               {(["demonstrated", "transferable", "not_found", "motivation"] as const).map((s) => {
                 const rs = content.requirements.filter((r) => r.status === s).sort((a, b) => (a.kind === b.kind ? 0 : a.kind === "must" ? -1 : 1));
                 if (!rs.length) return null;
                 return (
-                  <div key={s} className={`rounded-lg border p-4 beam ${STATUS[s].cls.split(" ")[0]}`}>
+                  <div key={s} className={`min-w-0 break-words rounded-lg border p-4 sm:p-5 beam ${STATUS[s].cls.split(" ")[0]}`}>
                     <div className="mb-3 flex items-center justify-between gap-2">
                       <h4 className={`text-sm font-medium ${STATUS[s].cls.split(" ")[1]}`}>{STATUS[s].label}</h4>
                       <span className="text-xs text-muted-foreground">{rs.length}</span>
@@ -125,7 +125,7 @@ export function JobFit({ job, entries }: { job: Job; entries: Entry[] }) {
             <h3 className="text-sm font-medium uppercase tracking-wide text-muted-foreground">Practical fit</h3>
             <div className="divide-y divide-border rounded-lg border border-border text-sm beam">
               {content.logistics.map((l) => (
-                <div key={l.label} className="grid grid-cols-[1fr_auto] gap-2 p-3 sm:grid-cols-[10rem_1fr_1fr_6rem]">
+                <div key={l.label} className="grid grid-cols-[minmax(0,1fr)_auto] gap-2 break-words p-3 sm:grid-cols-[8rem_minmax(0,1fr)_minmax(0,1fr)_6rem] [&>span]:min-w-0">
                   <span className="font-medium">{l.label}</span>
                   <span className={`sm:order-last ${l.result === "conflict" ? "text-destructive" : l.result === "match" ? "text-primary" : "text-muted-foreground"}`}>{LOGI[l.result]}</span>
                   <span className="text-muted-foreground">Job: {l.posting ?? "not stated"}</span>

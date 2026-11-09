@@ -30,6 +30,7 @@ use the editor.
 <!-- LOVABLE:END -->
 
 ## Project rules
+- Signed-in workspaces use the fluid workspace utility while onboarding retains the narrow page utility; evidence groups and posting sections use desktop columns, and resume previews keep document proportions for readability.
 - Career add/edit/import review shares the type-keyed career-fields configuration and CareerEntryForm; hidden nonempty fields remain editable and type switches preserve values to prevent data loss.
 - Publication bibliography stays in dedicated nullable career-entry fields and shared evidence/layout projections; journals are not employers and authorship is never inferred from research employment.
 - Career entry location metadata lives in city/country columns; use the pure career-location normalizer on imports and saves to remove exact duplicate headers without erasing geographic work facts.

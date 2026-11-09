@@ -10,6 +10,7 @@
 - [x] Add Classic and Modern selection on job pages and matching PDF/Word exports.
 - [x] Test formatting rules and check signed-in previews and downloads.
 # Job page restructure
+- [x] Widen the computer workspace and arrange fit evidence side by side; verify laptop and mobile layouts.
 - [x] Clarify how research papers differ from education and research roles.
 - [x] Tailor all seven career-entry forms and add Publications; verify saved facts and signed-in desktop/mobile editing.
 - [x] Move reusable preferences to Career; keep only job-specific notes per job.
