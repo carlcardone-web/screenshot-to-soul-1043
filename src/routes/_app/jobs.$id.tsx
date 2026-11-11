@@ -113,7 +113,7 @@ function JobDetail() {
 
   const savedContent = resume?.content_json as unknown as ResumeContent | undefined;
   const content = savedContent ? filterResumeForEntries(savedContent, selectedIds) : undefined;
-  const name = (user?.user_metadata?.["full_name"] as string | undefined) ?? user?.email?.split("@")[0] ?? "";
+  const name = (user?.user_metadata?.["full_name"] as string | undefined) ?? (user?.email?.split("@")[0] ?? "").split(/[._-]+/).filter(Boolean).map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(" ");
   const header = { name, headline: resumeHeadline(job.title), contact: user?.email ?? null };
 
   const setStatus = async (status: Job["status"]) => {
