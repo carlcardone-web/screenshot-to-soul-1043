@@ -1,3 +1,4 @@
+import { letterGreeting, validateCoverLetter } from "@/lib/cover-letter";
 import { placeBullets } from "@/lib/resume-sections";
 import { createServerFn } from "@tanstack/react-start";
 import { generateResponse, GatewayError } from "@lovable.dev/ai-gateway";
@@ -422,6 +423,59 @@ export const generateResume = createServerFn({ method: "POST" })
       .insert({ user_id: userId, job_id: job.id, version, content_json: content as never })
       .select()
       .single();
+    if (error) throw new Error(error.message);
+    return saved;
+  });
+
+// ---------- Cover letter generation ----------
+export const generateCoverLetter = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: { jobId: string; selectedEntryIds?: string[]; name?: string }) => {
+    if (typeof d?.jobId !== "string") throw new Error("Missing job");
+    if (d.selectedEntryIds !== undefined && (!Array.isArray(d.selectedEntryIds) || d.selectedEntryIds.some((id) => typeof id !== "string"))) throw new Error("Invalid career entry selection.");
+    return { ...d, name: typeof d.name === "string" ? d.name.slice(0, 200) : "" };
+  })
+  .handler(async ({ data, context }) => {
+    const { supabase, userId } = context;
+    const [{ data: job }, { data: allEntries }, { data: prefs }, { data: contacts }, { data: last }] = await Promise.all([
+      supabase.from("jobs").select("*").eq("id", data.jobId).single(),
+      supabase.from("career_entries").select("*").order("sort_order"),
+      supabase.from("user_preferences").select("*").maybeSingle(),
+      supabase.from("job_contacts").select("*").eq("job_id", data.jobId).order("created_at"),
+      supabase.from("cover_letters").select("version").eq("job_id", data.jobId).order("version", { ascending: false }).limit(1),
+    ]);
+    if (!job) throw new Error("Job not found");
+    const entries = selectResumeEntries(allEntries ?? [], data.selectedEntryIds);
+    if (!entries.length) throw new Error("Select at least one career entry for this role.");
+    const contact = (contacts ?? []).find((c) => c.relationship === "hiring_manager") ?? contacts?.[0];
+    const raw = await askJson<{ opening: string; body: { text: string; source_entry_ids: string[] }[]; motivation: string; closing: string }>(
+      [
+        "You write a one-page cover letter in standard structure, in the language of the job posting.",
+        "opening: 2–3 sentences naming the exact role and company and a concise hook of why the candidate fits.",
+        "body: 2–3 paragraphs, each connecting one or two of the job's key requirements or responsibilities to concrete evidence from the career entries. Every body paragraph MUST list source_entry_ids of the entries it uses.",
+        "motivation: why this company and role, using the company's about/values/themes and the candidate's pitch and emphasis themes. No claims about past work here.",
+        "closing: short call to action expressing interest in an interview. Do not include greeting or sign-off.",
+        "Hard rules: never introduce any employer, title, number, tool, date or achievement not present in the cited entries. Do not mention salary or notice period. Warm, confident, specific; no clichés, no exaggeration.",
+      ].join("\n"),
+      JSON.stringify({
+        job: { title: job.title, company: job.company, team: job.team, responsibilities: job.responsibilities, must_haves: job.must_haves.length ? job.must_haves : job.requirements, nice_to_haves: job.nice_to_haves, skills: job.skills, company_about: job.company_about, company_values: job.company_values, company_themes: job.company_themes, description: job.description_text?.slice(0, 3000) },
+        candidate: { pitch: prefs?.pitch, emphasis_themes: prefs?.emphasis_themes, job_notes: job.notes, referral: job.referral_source },
+        career_entries: entries.map(careerEvidence),
+      }),
+      "cover_letter",
+      {
+        type: "object", additionalProperties: false, required: ["opening", "body", "motivation", "closing"],
+        properties: {
+          opening: str, motivation: str, closing: str,
+          body: { type: "array", items: { type: "object", additionalProperties: false, required: ["text", "source_entry_ids"], properties: { text: str, source_entry_ids: strArr } } },
+        },
+      },
+    );
+    const content = validateCoverLetter(raw, entries.map((e) => e.id), letterGreeting(contact?.name), data.name);
+    const { data: saved, error } = await supabase
+      .from("cover_letters")
+      .insert({ user_id: userId, job_id: job.id, version: (last?.[0]?.version ?? 0) + 1, contact_id: contact?.id ?? null, content_json: content as never })
+      .select().single();
     if (error) throw new Error(error.message);
     return saved;
   });
