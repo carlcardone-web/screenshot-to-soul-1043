@@ -6,7 +6,8 @@ import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import type { Database } from "@/integrations/supabase/types";
 import { useAuth } from "@/lib/auth";
-import { generateResume } from "@/lib/ai.functions";
+import { generateCoverLetter, generateResume } from "@/lib/ai.functions";
+import { CoverLetterPanel } from "@/components/cover-letter-panel";
 import type { ResumeBullet, ResumeContent } from "@/lib/resume";
 import { exportDocx, exportPdf } from "@/lib/export";
 import { Button } from "@/components/ui/button";
@@ -27,7 +28,7 @@ export const Route = createFileRoute("/_app/jobs/$id")({
   head: () => ({
     meta: [
       { title: "Job details — Pathfinder" },
-      { name: "description", content: "Job details, status and a tailored resume backed by your career entries." },
+      { name: "description", content: "Job details, status, a tailored resume and cover letter backed by your career entries." },
       { property: "og:title", content: "Job details — Pathfinder" },
       { property: "og:description", content: "Job details and a tailored, source-backed resume." },
       { property: "og:type", content: "website" },
@@ -43,6 +44,7 @@ const TABS = ["details", "resume", "cover-letter", "notes"] as const;
 type Job = Database["public"]["Tables"]["jobs"]["Row"];
 type Entry = Database["public"]["Tables"]["career_entries"]["Row"];
 type Resume = Database["public"]["Tables"]["resumes"]["Row"];
+type Letter = Database["public"]["Tables"]["cover_letters"]["Row"];
 
 function JobDetail() {
   const { id } = Route.useParams();
@@ -55,6 +57,10 @@ function JobDetail() {
   const [entries, setEntries] = useState<Entry[]>([]);
   const [resume, setResume] = useState<Resume | null>(null);
   const [busy, setBusy] = useState(false);
+  const writeLetter = useServerFn(generateCoverLetter);
+  const [letter, setLetter] = useState<Letter | null>(null);
+  const [letterBusy, setLetterBusy] = useState(false);
+  const [withLetter, setWithLetter] = useState(true);
   const [template, setTemplate] = useState<ResumeTemplate>("classic");
   const [selectionOpen, setSelectionOpen] = useState(false);
   const [excludedIds, setExcludedIds] = useState<string[]>([]);
@@ -92,7 +98,9 @@ function JobDetail() {
       supabase.from("jobs").select("*").eq("id", id).maybeSingle(),
       supabase.from("career_entries").select("*"),
       supabase.from("resumes").select("*").eq("job_id", id).order("version", { ascending: false }).limit(1),
-    ]).then(([j, e, r]) => {
+      supabase.from("cover_letters").select("*").eq("job_id", id).order("version", { ascending: false }).limit(1),
+    ]).then(([j, e, r, c]) => {
+      setLetter(c.data?.[0] ?? null);
       setJob(j.data);
       setEntries(e.data ?? []);
       setResume(r.data?.[0] ?? null);
@@ -114,7 +122,21 @@ function JobDetail() {
     if (error) toast.error(error.message);
   };
 
+  const runLetter = async () => {
+    setLetterBusy(true);
+    try {
+      const l = await writeLetter({ data: { jobId: job.id, selectedEntryIds: selectedIds, name } });
+      setLetter(l);
+      toast.success("Cover letter ready.");
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Cover letter failed");
+    } finally {
+      setLetterBusy(false);
+    }
+  };
+
   const run = async () => {
+    if (withLetter) void runLetter();
     setBusy(true);
     try {
       const r = await generate({ data: { jobId: job.id, selectedEntryIds: selectedIds } });
@@ -182,6 +204,7 @@ function JobDetail() {
               {busy ? <Loader2 className="animate-spin" /> : <Sparkles />}
               {resume ? "Regenerate resume" : "Generate resume"}
             </Button>
+            <label className="flex items-center gap-2 text-sm"><Checkbox checked={withLetter} onCheckedChange={(v) => setWithLetter(v === true)} disabled={busy} /> Also write a cover letter</label>
             <Button variant="outline" onClick={() => setSelectionOpen((open) => !open)} aria-expanded={selectionOpen} disabled={busy || !selectionReady}>
               <ListFilter /> Choose entries <span className="text-muted-foreground">{selectedIds.length}/{entries.length}</span>
             </Button>
@@ -249,9 +272,7 @@ function JobDetail() {
           </section>
           </TabsContent>
           <TabsContent value="cover-letter" className="pt-6">
-            <div className="rounded-xl border border-dashed border-border px-6 py-12 text-center text-sm text-muted-foreground">
-              Cover letters are coming next. They'll combine this job's details, your preferences, your notes and your career entries.
-            </div>
+            <CoverLetterPanel letter={letter} busy={letterBusy} disabled={!selectionReady || selectedIds.length === 0} onGenerate={runLetter} byId={byId} />
           </TabsContent>
           <TabsContent value="notes" className="pt-6">
             {user && <JobDossier job={job} userId={user.id} onChange={(patch) => setJob((j) => (j ? { ...j, ...patch } : j))} />}
