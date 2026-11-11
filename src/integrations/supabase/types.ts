@@ -37,6 +37,8 @@ export type Database = {
       }
       career_entries: {
         Row: {
+          appearance_link: string | null
+          appearance_role: string | null
           city: string | null
           country: string | null
           created_at: string
@@ -57,6 +59,8 @@ export type Database = {
           user_id: string
         }
         Insert: {
+          appearance_link?: string | null
+          appearance_role?: string | null
           city?: string | null
           country?: string | null
           created_at?: string
@@ -77,6 +81,8 @@ export type Database = {
           user_id: string
         }
         Update: {
+          appearance_link?: string | null
+          appearance_role?: string | null
           city?: string | null
           country?: string | null
           created_at?: string
@@ -498,6 +504,8 @@ export type Database = {
         | "tool"
         | "certification"
         | "publication"
+        | "appearance"
+        | "volunteer"
       job_status:
         | "saved"
         | "applied"
@@ -642,6 +650,8 @@ export const Constants = {
         "tool",
         "certification",
         "publication",
+        "appearance",
+        "volunteer",
       ],
       job_status: [
         "saved",
