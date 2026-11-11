@@ -447,7 +447,7 @@ export const generateCoverLetter = createServerFn({ method: "POST" })
     if (!job) throw new Error("Job not found");
     const entries = selectResumeEntries(allEntries ?? [], data.selectedEntryIds);
     if (!entries.length) throw new Error("Select at least one career entry for this role.");
-    const contact = (contacts ?? []).find((c) => c.relationship === "hiring_manager") ?? contacts?.[0];
+    const contact = (contacts ?? []).find((c) => c.relationship === "hiring manager") ?? contacts?.[0];
     const raw = await askJson<{ opening: string; body: { text: string; source_entry_ids: string[] }[]; motivation: string; closing: string }>(
       [
         "You write a one-page cover letter in standard structure, in the language of the job posting.",

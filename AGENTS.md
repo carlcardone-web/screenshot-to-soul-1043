@@ -48,3 +48,4 @@ use the editor.
 - Fit analysis is stored per job in fit_analyses; pure `src/lib/fit.ts` validates citations (uncited matches become not found), compares logistics by fixed rules, and hashes inputs for staleness — covered by `src/test/fit.test.ts`.
 
 - Resume section headings are derived from cited entry types via pure `src/lib/resume-sections.ts` (server after validation and in layout), so AI headings can never misplace content.
+- Cover letters use pure `src/lib/cover-letter.ts` (standard greeting/opening/cited body/motivation/closing); body paragraphs must cite selected entries or are dropped, and the greeting only names a saved job contact.
