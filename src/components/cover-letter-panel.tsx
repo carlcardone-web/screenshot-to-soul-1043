@@ -1,20 +1,24 @@
-import { Copy, Loader2, Sparkles } from "lucide-react";
+import { FileDown, Loader2, Sparkles } from "lucide-react";
+import { exportLetterDocx, exportLetterPdf, type ExportHeader } from "@/lib/export";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import type { Database } from "@/integrations/supabase/types";
-import { coverLetterText, type CoverLetterContent } from "@/lib/cover-letter";
+import { type CoverLetterContent } from "@/lib/cover-letter";
 
 type Letter = Database["public"]["Tables"]["cover_letters"]["Row"];
 type Entry = Database["public"]["Tables"]["career_entries"]["Row"];
 
-export function CoverLetterPanel({ letter, busy, disabled, onGenerate, byId }: { letter: Letter | null; busy: boolean; disabled: boolean; onGenerate: () => void; byId: Map<string, Entry> }) {
+export function CoverLetterPanel({ letter, busy, disabled, onGenerate, byId, header, jobTitle, company }: { header: ExportHeader; jobTitle: string; company: string | null; letter: Letter | null; busy: boolean; disabled: boolean; onGenerate: () => void; byId: Map<string, Entry> }) {
   const c = letter?.content_json as unknown as CoverLetterContent | undefined;
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap gap-2">
         <Button onClick={onGenerate} disabled={busy || disabled}>{busy ? <Loader2 className="animate-spin" /> : <Sparkles />}{letter ? "Regenerate cover letter" : "Generate cover letter"}</Button>
-        {c && <Button variant="outline" onClick={() => navigator.clipboard.writeText(coverLetterText(c)).then(() => toast.success("Copied."))}><Copy /> Copy text</Button>}
+        {c && <>
+          <Button variant="outline" onClick={() => exportLetterPdf(c, header, jobTitle, company).catch(() => toast.error("Couldn't export the PDF. Please try again."))}><FileDown /> PDF</Button>
+          <Button variant="outline" onClick={() => exportLetterDocx(c, header, jobTitle, company).catch(() => toast.error("Couldn't export the Word document. Please try again."))}><FileDown /> DOCX</Button>
+        </>}
       </div>
       <section className="mx-auto w-full max-w-[850px] space-y-3">
         <h3 className="text-sm font-medium uppercase tracking-wide text-muted-foreground">Cover letter {letter && <span className="normal-case">· v{letter.version}</span>}</h3>

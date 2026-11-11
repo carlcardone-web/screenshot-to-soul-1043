@@ -272,7 +272,7 @@ function JobDetail() {
           </section>
           </TabsContent>
           <TabsContent value="cover-letter" className="pt-6">
-            <CoverLetterPanel letter={letter} busy={letterBusy} disabled={!selectionReady || selectedIds.length === 0} onGenerate={runLetter} byId={byId} />
+            <CoverLetterPanel letter={letter} busy={letterBusy} disabled={!selectionReady || selectedIds.length === 0} onGenerate={runLetter} byId={byId} header={header} jobTitle={job.title} company={job.company} />
           </TabsContent>
           <TabsContent value="notes" className="pt-6">
             {user && <JobDossier job={job} userId={user.id} onChange={(patch) => setJob((j) => (j ? { ...j, ...patch } : j))} />}

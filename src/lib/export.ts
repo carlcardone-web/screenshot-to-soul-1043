@@ -290,3 +290,53 @@ export async function exportDocx(r: ResumeContent, h: ExportHeader, jobTitle: st
   });
   download(await Packer.toBlob(doc), `${fileBase(h, jobTitle)}-${template}.docx`);
 }
+
+// ---------- Cover letter ----------
+type Letter = import("@/lib/cover-letter").CoverLetterContent;
+const letterBlocks = (c: Letter) => [c.opening, ...c.body.map((p) => p.text), c.motivation, c.closing].filter(Boolean);
+const letterDate = () => new Date().toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
+
+export async function exportLetterPdf(c: Letter, h: ExportHeader, jobTitle: string, company?: string | null) {
+  const { jsPDF } = await import("jspdf");
+  const doc = new jsPDF({ unit: "pt", format: "a4" });
+  const W = doc.internal.pageSize.getWidth(), H = doc.internal.pageSize.getHeight(), M = 64, width = W - M * 2;
+  let y = M;
+  const write = (text: string, opts: { size?: number; bold?: boolean; gap?: number } = {}) => {
+    doc.setFont("helvetica", opts.bold ? "bold" : "normal").setFontSize(opts.size ?? 11);
+    for (const line of doc.splitTextToSize(text, width) as string[]) {
+      if (y > H - M) { doc.addPage(); y = M; }
+      doc.text(line, M, y); y += (opts.size ?? 11) * 1.45;
+    }
+    y += opts.gap ?? 10;
+  };
+  write(h.name || "", { size: 16, bold: true, gap: 0 });
+  if (h.contact) write(h.contact, { size: 10, gap: 0 });
+  y += 14;
+  write(letterDate(), { size: 10, gap: 4 });
+  write([`Re: ${jobTitle}`, company].filter(Boolean).join(" — "), { size: 10, bold: true, gap: 16 });
+  write(c.greeting);
+  for (const b of letterBlocks(c)) write(b);
+  for (const line of c.signoff.split("\n")) write(line, { gap: 0 });
+  download(doc.output("blob"), `${fileBase(h, jobTitle)}-cover-letter.pdf`);
+}
+
+export async function exportLetterDocx(c: Letter, h: ExportHeader, jobTitle: string, company?: string | null) {
+  const { Document, Packer, Paragraph, TextRun } = await import("docx");
+  const p = (text: string, o: { bold?: boolean; size?: number; after?: number } = {}) =>
+    new Paragraph({ spacing: { after: o.after ?? 200, line: 300 }, children: [new TextRun({ text, bold: o.bold ?? false, size: o.size ?? 22, font: "Arial" })] });
+  const doc = new Document({
+    sections: [{
+      properties: { page: { size: { width: 11906, height: 16838 }, margin: { top: 1300, right: 1300, bottom: 1300, left: 1300 } } },
+      children: [
+        p(h.name || "", { bold: true, size: 32, after: 40 }),
+        ...(h.contact ? [p(h.contact, { size: 20, after: 320 })] : []),
+        p(letterDate(), { size: 20, after: 80 }),
+        p([`Re: ${jobTitle}`, company].filter(Boolean).join(" — "), { bold: true, size: 20, after: 320 }),
+        p(c.greeting),
+        ...letterBlocks(c).map((b) => p(b)),
+        ...c.signoff.split("\n").map((l) => p(l, { after: 0 })),
+      ],
+    }],
+  });
+  download(await Packer.toBlob(doc), `${fileBase(h, jobTitle)}-cover-letter.docx`);
+}
