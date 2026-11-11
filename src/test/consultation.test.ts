@@ -21,6 +21,8 @@ const entry = {
   publication_venue: null,
   publication_date: null,
   publication_link: null,
+  appearance_role: null,
+  appearance_link: null,
 };
 describe("Consultation safeguards", () => {
   it("only proposes facts supported by an applicant's own words, not an assistant claim", () => {
@@ -50,6 +52,8 @@ describe("Consultation safeguards", () => {
       "tool",
       "certification",
       "publication",
+      "appearance",
+      "volunteer",
     ]) {
       expect(consultationEntrySchema.safeParse({ ...entry, type }).success).toBe(true);
     }

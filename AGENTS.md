@@ -46,3 +46,5 @@ use the editor.
 - Reusable applicant context (salary target, work style, themes, pitch) lives once per user in user_preferences; jobs hold the structured posting breakdown plus only job-specific notes/overrides, so AI features merge both without duplication.
 - Job extraction prefers embedded schema.org JobPosting data (pure `src/lib/job-posting.ts`) before page text; the job page is split into Details/Resume/Cover letter/Notes tabs via a `tab` search param.
 - Fit analysis is stored per job in fit_analyses; pure `src/lib/fit.ts` validates citations (uncited matches become not found), compares logistics by fixed rules, and hashes inputs for staleness — covered by `src/test/fit.test.ts`.
+
+- Resume section headings are derived from cited entry types via pure `src/lib/resume-sections.ts` (server after validation and in layout), so AI headings can never misplace content.

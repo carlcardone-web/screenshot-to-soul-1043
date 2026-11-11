@@ -21,7 +21,7 @@ export function CareerEntryForm({ initial, onSave, onCancel, saveLabel = "Save" 
   const [busy, setBusy] = useState(false);
   const id = useId();
   const renderField = (f: typeof CAREER_FIELDS.role[number]) => (
-    <div key={f.key} className={`min-w-0 space-y-2 ${f.multiline || f.key === "title" || f.key === "publication_link" || f.key === "publication_authors" ? "sm:col-span-2" : ""}`}>
+    <div key={f.key} className={`min-w-0 space-y-2 ${f.multiline || f.key === "title" || f.key === "publication_link" || f.key === "publication_authors" || f.key === "appearance_link" ? "sm:col-span-2" : ""}`}>
       <Label htmlFor={`${id}-${f.key}`}>{f.label}{f.key === "title" ? " *" : ""}</Label>
       {f.multiline ? <Textarea id={`${id}-${f.key}`} rows={5} value={entry[f.key] ?? ""} placeholder={f.placeholder} onChange={(e) => setEntry((p) => ({ ...p, [f.key]: e.target.value || null }))} />
         : <Input id={`${id}-${f.key}`} value={entry[f.key] ?? ""} placeholder={f.placeholder} required={f.key === "title"} onChange={(e) => setEntry((p) => ({ ...p, [f.key]: f.key === "title" ? e.target.value : e.target.value || null }))} />}
@@ -39,7 +39,7 @@ export function CareerEntryForm({ initial, onSave, onCancel, saveLabel = "Save" 
       <Label htmlFor={`${id}-type`}>Type</Label>
       <Select value={entry.type} onValueChange={(value) => setEntry((p) => changeCareerType(p, value as CareerType))}>
         <SelectTrigger id={`${id}-type`} aria-label="Entry type"><SelectValue /></SelectTrigger>
-        <SelectContent>{CAREER_TYPES.map((type) => <SelectItem key={type} value={type}>{type.charAt(0).toUpperCase() + type.slice(1)}</SelectItem>)}</SelectContent>
+        <SelectContent>{CAREER_TYPES.map((type) => <SelectItem key={type} value={type}>{type === "volunteer" ? "Voluntary work" : type.charAt(0).toUpperCase() + type.slice(1)}</SelectItem>)}</SelectContent>
       </Select>
     </div>
     <div className="grid gap-5 sm:grid-cols-2">{CAREER_FIELDS[entry.type].map(renderField)}</div>
