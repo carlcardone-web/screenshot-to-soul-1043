@@ -12,6 +12,8 @@ export const consultationEntrySchema = z.object({
     "tool",
     "certification",
     "publication",
+    "appearance",
+    "volunteer",
   ]),
   title: z.string().trim().min(1).max(1000),
   organisation: nullable,
@@ -26,6 +28,8 @@ export const consultationEntrySchema = z.object({
   publication_venue: nullable,
   publication_date: nullable,
   publication_link: nullable,
+  appearance_role: nullable.optional(),
+  appearance_link: nullable.optional(),
 });
 export const consultationMessageSchema = z.object({
   id: z.string(),
@@ -125,6 +129,8 @@ export const CONSULTATION_SCHEMA = {
               publication_venue: nstr,
               publication_date: nstr,
               publication_link: nstr,
+              appearance_role: nstr,
+              appearance_link: nstr,
             },
           },
         },

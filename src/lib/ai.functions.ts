@@ -1,3 +1,4 @@
+import { placeBullets } from "@/lib/resume-sections";
 import { createServerFn } from "@tanstack/react-start";
 import { generateResponse, GatewayError } from "@lovable.dev/ai-gateway";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
@@ -105,7 +106,7 @@ export const parseCv = createServerFn({ method: "POST" })
   })
   .handler(async ({ data }) => {
     const out = await askJson<{ profile: ParsedProfile; entries: ProposedEntry[] }>(
-      "You split a CV into discrete career entries. Copy facts exactly as written. Never invent employers, dates, numbers or tools. Use null when a field is absent. Every entry has separate city and country fields: copy only its explicitly stated location, preserving stated region/state with the city. Never infer country from city, employer, or the profile location. Location metadata must not be repeated in title, organisation, description, metric or tags. Description contains actual responsibilities or accomplishments only; preserve geographic mentions that are substantive work facts, such as markets served. One entry per role, per notable achievement (with its number in metric), per degree, per certification, per explicitly identified authored or co-authored publication; publications use title for the paper name, description for the applicant contribution, and publication_authors, publication_venue, publication_date and publication_link for explicitly stated bibliographic metadata (null otherwise). Do not infer authorship from lab employment or turn training into certification. Keep thesis work under education unless explicitly listed as a publication. group skills and tools as individual short entries. Also fill profile: headline (as written, or the most recent title), current_role, years_experience (only if stated or clearly computable from dates, else null), location, languages, summary (max 2 lines, from the CV's own words).",
+      "You split a CV into discrete career entries. Copy facts exactly as written. Never invent employers, dates, numbers or tools. Use null when a field is absent. Every entry has separate city and country fields: copy only its explicitly stated location, preserving stated region/state with the city. Never infer country from city, employer, or the profile location. Location metadata must not be repeated in title, organisation, description, metric or tags. Description contains actual responsibilities or accomplishments only; preserve geographic mentions that are substantive work facts, such as markets served. One entry per role, per notable achievement (with its number in metric), per degree, per certification, per explicitly stated voluntary/unpaid role (type volunteer, like a role), per explicitly stated talk, podcast, panel or media appearance (type appearance: organisation = event or outlet, period_start = date, appearance_role = speaker/guest/etc., appearance_link), per explicitly identified authored or co-authored publication; publications use title for the paper name, description for the applicant contribution, and publication_authors, publication_venue, publication_date and publication_link for explicitly stated bibliographic metadata (null otherwise). Do not infer authorship from lab employment or turn training into certification. Keep thesis work under education unless explicitly listed as a publication. group skills and tools as individual short entries. Also fill profile: headline (as written, or the most recent title), current_role, years_experience (only if stated or clearly computable from dates, else null), location, languages, summary (max 2 lines, from the CV's own words).",
       data.text,
       "career_entries",
       {
@@ -131,9 +132,9 @@ export const parseCv = createServerFn({ method: "POST" })
             items: {
               type: "object",
               additionalProperties: false,
-              required: ["type", "title", "organisation", "city", "country", "period_start", "period_end", "description", "metric", "tags", "publication_authors", "publication_venue", "publication_date", "publication_link"],
+              required: ["type", "title", "organisation", "city", "country", "period_start", "period_end", "description", "metric", "tags", "publication_authors", "publication_venue", "publication_date", "publication_link", "appearance_role", "appearance_link"],
               properties: {
-                type: { type: "string", enum: ["role", "achievement", "education", "skill", "tool", "certification", "publication"] },
+                type: { type: "string", enum: ["role", "achievement", "education", "skill", "tool", "certification", "publication", "appearance", "volunteer"] },
                 title: str,
                 organisation: nstr,
                 city: nstr,
@@ -143,7 +144,7 @@ export const parseCv = createServerFn({ method: "POST" })
                 description: nstr,
                 metric: nstr,
                 tags: strArr,
-                publication_authors: nstr, publication_venue: nstr, publication_date: nstr, publication_link: nstr,
+                publication_authors: nstr, publication_venue: nstr, publication_date: nstr, publication_link: nstr, appearance_role: nstr, appearance_link: nstr,
               },
             },
           },
@@ -363,7 +364,7 @@ export const generateResume = createServerFn({ method: "POST" })
         "- Never introduce any fact, number, tool, employer, title or date that does not appear in the cited entries.",
         "- Every bullet MUST list source_entry_ids: the exact ids of the entries it is based on.",
         "- If you cannot support a point with an entry, leave it out.",
-        "Use standard ATS headings such as Experience, Achievements, Education, Skills, Certifications, Publications.",
+        "Group bullets by the cited entry type: role → Experience, volunteer → Volunteering, education → Education, achievement → Achievements, certification → Certifications, publication → Publications, appearance → Appearances, skill/tool → Skills. Headings are re-derived from cited types afterwards, so never put role or employer content under Skills; Skills bullets cite only skill/tool entries and are short names.",
         "In Experience, start bullets for a role with the role title, organisation and period as written in the entry.",
         "Publications: cite a single publication entry per bullet. Include its supplied bibliographic metadata and contribution only. Never treat its journal as an employer or infer authorship or responsibilities from its title.",
         "Summary: 1–2 sentences, also cited.",
@@ -409,7 +410,8 @@ export const generateResume = createServerFn({ method: "POST" })
       },
     );
 
-    const validated = validateResume(raw, entries.map((e) => e.id));
+    const checked = validateResume(raw, entries.map((e) => e.id));
+    const validated = { ...checked, sections: placeBullets(checked.sections, entries) };
     const content: ResumeContent = {
       headline: profile?.headline ?? undefined,
       ...validated,

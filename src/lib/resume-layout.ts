@@ -1,6 +1,7 @@
 import type { Database } from "@/integrations/supabase/types";
 import type { ResumeBullet, ResumeContent } from "@/lib/resume";
 import type { CareerDraft } from "@/lib/career-fields";
+import { placeBullets } from "@/lib/resume-sections";
 
 export type ResumeTemplate = "classic" | "modern" | "contemporary" | "timeline" | "elegant" | "sidebar";
 export type ResumeSource = Pick<Database["public"]["Tables"]["career_entries"]["Row"], "id" | "type" | "title" | "organisation" | "period_start" | "period_end"> & Partial<Pick<CareerDraft, "publication_authors" | "publication_venue" | "publication_date" | "publication_link">>;
@@ -49,11 +50,11 @@ function separateHeader(bullet: ResumeBullet, source: ResumeSource): ResumeBulle
 
 export function buildResumeLayout(content: ResumeContent, entries: ResumeSource[]) {
   const byId = new Map(entries.map((entry) => [entry.id, entry]));
-  return content.sections.map((section) => {
+  return placeBullets(content.sections, entries).map((section) => {
     const groups: ResumeGroup[] = [];
     for (const bullet of section.bullets) {
       const sources = bullet.source_entry_ids.map((id) => byId.get(id)).filter((source): source is ResumeSource => Boolean(source));
-      const structured = sources.filter((source) => ["role", "education", "certification"].includes(source.type));
+      const structured = sources.filter((source) => ["role", "volunteer", "education", "certification"].includes(source.type));
       // Do not assign a multi-role bullet to one employer, or guess employers for achievements.
       const source = structured.length === 1 ? structured[0] : undefined;
       let group = groups.find((item) => item.source?.id === source?.id);
