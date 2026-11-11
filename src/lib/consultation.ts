@@ -28,8 +28,8 @@ export const consultationEntrySchema = z.object({
   publication_venue: nullable,
   publication_date: nullable,
   publication_link: nullable,
-  appearance_role: nullable.optional(),
-  appearance_link: nullable.optional(),
+  appearance_role: nullable.default(null),
+  appearance_link: nullable.default(null),
 });
 export const consultationMessageSchema = z.object({
   id: z.string(),
