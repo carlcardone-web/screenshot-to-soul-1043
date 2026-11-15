@@ -64,4 +64,21 @@ describe("Consultation safeguards", () => {
     );
     expect(streamedReply('{"reply":"Tell me about \\')).toBe("Tell me about ");
   });
+  it("edits only the applicant's own existing entries and keeps fields the edit leaves blank", () => {
+    const messages: ConsultationMessage[] = [
+      { id: "1", role: "user", parts: [{ type: "text", text: "It was actually 2019." }] },
+    ];
+    const existing = [{ ...entry, id: "mine", organisation: "Acme" }];
+    const edit = { entry: { ...entry, description: null, period_start: "2019" }, evidence: "It was actually 2019." };
+    const out = groundedProposals(
+      [{ ...edit, target_entry_id: "mine" }, { ...edit, target_entry_id: "someone-else" }],
+      messages,
+      existing,
+    );
+    expect(out).toHaveLength(1);
+    expect(out[0].target_entry_id).toBe("mine");
+    expect(out[0].entry.period_start).toBe("2019");
+    expect(out[0].entry.organisation).toBe("Acme");
+    expect(out[0].entry.description).toBe("Used HubSpot for sales outreach");
+  });
 });
