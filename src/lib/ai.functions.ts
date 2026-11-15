@@ -32,8 +32,19 @@ export const restartConsultation = createServerFn({ method: "POST" })
 
 export const approveConsultation = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) => z.object({ id: z.string(), entry: consultationEntrySchema }).parse(input))
+  .inputValidator((input: unknown) => z.object({ id: z.string(), entry: consultationEntrySchema, target_entry_id: z.string().nullable().default(null) }).parse(input))
   .handler(async ({ data, context }) => {
+    if (data.target_entry_id) {
+      const { data: saved, error: loadError } = await context.supabase.from("career_consultations").select("proposals, updated_at").eq("user_id", context.userId).single();
+      if (loadError) throw new Error("Couldn't load this suggestion.");
+      const all = z.array(consultationProposalSchema).parse(saved.proposals);
+      const proposal = all.find((p) => p.id === data.id && p.target_entry_id === data.target_entry_id);
+      if (!proposal) throw new Error("This suggestion was already applied or dismissed.");
+      const updated = await context.supabase.from("career_entries").update(separateCareerLocation(data.entry)).eq("id", data.target_entry_id).eq("user_id", context.userId).select("id");
+      if (updated.error || !updated.data?.length) throw new Error("Couldn't update that career entry.");
+      await context.supabase.from("career_consultations").update({ proposals: all.filter((p) => p.id !== data.id), updated_at: new Date().toISOString() }).eq("user_id", context.userId);
+      return { id: data.target_entry_id };
+    }
     const { data: id, error } = await context.supabase.rpc("approve_consultation_proposal", { proposal_id: data.id, edited_entry: separateCareerLocation(data.entry) });
     if (error) throw new Error("Couldn't save this suggestion. It may already have been saved or dismissed.");
     return { id };

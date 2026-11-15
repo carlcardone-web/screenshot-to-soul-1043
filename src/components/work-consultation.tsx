@@ -313,18 +313,18 @@ function ConsultationChat({ onSaved }: { onSaved: () => void }) {
                           </blockquote>
                           <CareerEntryForm
                             initial={p.entry}
-                            saveLabel="Add to career entries"
+                            saveLabel={p.target_entry_id ? "Update career entry" : "Add to career entries"}
                             onCancel={() => setEditing(null)}
                             onSave={async (entry) => {
                               setBusy(true);
                               try {
                                 await approve({
-                                  data: { id: p.id, entry: { ...p.entry, ...entry } },
+                                  data: { id: p.id, entry: { ...p.entry, ...entry }, target_entry_id: p.target_entry_id },
                                 });
                                 setProposals((all) => all.filter((item) => item.id !== p.id));
                                 setEditing(null);
                                 onSaved();
-                                toast.success("Added to your career entries.");
+                                toast.success(p.target_entry_id ? "Career entry updated." : "Added to your career entries.");
                                 focus();
                               } catch (e) {
                                 toast.error(
@@ -341,7 +341,7 @@ function ConsultationChat({ onSaved }: { onSaved: () => void }) {
                           <div className="flex items-start justify-between gap-3">
                             <div className="min-w-0">
                               <p className="text-xs capitalize text-muted-foreground">
-                                {p.entry.type}
+                                {p.target_entry_id ? `Update to existing ${p.entry.type}` : p.entry.type}
                               </p>
                               <h4 className="break-words font-medium">{p.entry.title}</h4>
                             </div>
@@ -368,14 +368,37 @@ function ConsultationChat({ onSaved }: { onSaved: () => void }) {
                           <blockquote className="break-words text-sm text-muted-foreground">
                             “{p.evidence}”
                           </blockquote>
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            disabled={generating || busy}
-                            onClick={() => setEditing(p.id)}
-                          >
-                            Review suggestion
-                          </Button>
+                          <div className="flex flex-wrap gap-2">
+                            {p.target_entry_id && (
+                              <Button
+                                size="sm"
+                                disabled={generating || busy}
+                                onClick={async () => {
+                                  setBusy(true);
+                                  try {
+                                    await approve({ data: { id: p.id, entry: p.entry, target_entry_id: p.target_entry_id } });
+                                    setProposals((all) => all.filter((item) => item.id !== p.id));
+                                    onSaved();
+                                    toast.success("Career entry updated.");
+                                  } catch (e) {
+                                    toast.error(e instanceof Error ? e.message : "Couldn't apply this change.");
+                                  } finally {
+                                    setBusy(false);
+                                  }
+                                }}
+                              >
+                                Yes, apply change
+                              </Button>
+                            )}
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              disabled={generating || busy}
+                              onClick={() => setEditing(p.id)}
+                            >
+                              {p.target_entry_id ? "Edit it myself" : "Review suggestion"}
+                            </Button>
+                          </div>
                         </div>
                       )}
                     </div>
