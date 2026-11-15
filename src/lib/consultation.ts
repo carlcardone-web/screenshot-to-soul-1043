@@ -41,6 +41,8 @@ export const consultationProposalSchema = z.object({
   id: z.string(),
   entry: consultationEntrySchema,
   evidence: z.string().min(1),
+  /** When set, approving updates this existing career entry instead of adding one. */
+  target_entry_id: z.string().nullable().default(null),
 });
 export type ConsultationProposal = z.infer<typeof consultationProposalSchema>;
 export const consultationOutputSchema = z.object({
@@ -61,13 +63,24 @@ export const openingMessage: ConsultationMessage = {
 
 /** Only proposals with a verbatim applicant quote enter the approval tray. */
 export function groundedProposals(
-  raw: z.infer<typeof consultationOutputSchema>["proposals"],
+  raw: z.input<typeof consultationOutputSchema>["proposals"],
   messages: ConsultationMessage[],
+  existing: (z.input<typeof consultationEntrySchema> & { id: string })[] = [],
 ): ConsultationProposal[] {
   const quotes = messages.filter((m) => m.role === "user").map(messageText);
   return raw
     .filter((p) => quotes.some((text) => text.includes(p.evidence)))
-    .map((p) => ({ ...p, id: crypto.randomUUID(), entry: separateCareerLocation(p.entry) }));
+    .flatMap((p) => {
+      const targetId = p.target_entry_id ?? null;
+      const entry = consultationEntrySchema.parse(p.entry);
+      if (!targetId) return [{ ...p, id: crypto.randomUUID(), target_entry_id: null, entry: separateCareerLocation(entry) }];
+      const current = existing.find((e) => e.id === targetId);
+      if (!current) return []; // unknown or foreign entry ids are never edited
+      const base = consultationEntrySchema.parse(current);
+      const merged = { ...base } as Record<string, unknown>;
+      for (const [k, v] of Object.entries(entry)) if (v !== null && !(Array.isArray(v) && !v.length)) merged[k] = v;
+      return [{ ...p, id: crypto.randomUUID(), target_entry_id: targetId, entry: separateCareerLocation(merged as typeof entry) }];
+    });
 }
 
 /** Render the first JSON string while it streams, without exposing the JSON. */
@@ -107,9 +120,10 @@ export const CONSULTATION_SCHEMA = {
       items: {
         type: "object",
         additionalProperties: false,
-        required: ["entry", "evidence"],
+        required: ["entry", "evidence", "target_entry_id"],
         properties: {
           evidence: { type: "string" },
+          target_entry_id: nstr,
           entry: {
             type: "object",
             additionalProperties: false,
