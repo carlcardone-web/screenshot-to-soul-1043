@@ -70,7 +70,7 @@ export function groundedProposals(
   const quotes = messages.filter((m) => m.role === "user").map(messageText);
   return raw
     .filter((p) => quotes.some((text) => text.includes(p.evidence)))
-    .flatMap((p) => {
+    .flatMap((p): ConsultationProposal[] => {
       const targetId = p.target_entry_id ?? null;
       const entry = consultationEntrySchema.parse(p.entry);
       if (!targetId) return [{ ...p, id: crypto.randomUUID(), target_entry_id: null, entry: separateCareerLocation(entry) }];
