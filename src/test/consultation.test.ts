@@ -76,9 +76,9 @@ describe("Consultation safeguards", () => {
       existing,
     );
     expect(out).toHaveLength(1);
-    expect(out[0].target_entry_id).toBe("mine");
-    expect(out[0].entry.period_start).toBe("2019");
-    expect(out[0].entry.organisation).toBe("Acme");
-    expect(out[0].entry.description).toBe("Used HubSpot for sales outreach");
+    expect(out[0]!.target_entry_id).toBe("mine");
+    expect(out[0]!.entry.period_start).toBe("2019");
+    expect(out[0]!.entry.organisation).toBe("Acme");
+    expect(out[0]!.entry.description).toBe("Used HubSpot for sales outreach");
   });
 });
