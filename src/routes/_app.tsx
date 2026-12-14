@@ -42,6 +42,7 @@ function AppLayout() {
             <>
               <Link to="/jobs" className={nav}>Jobs</Link>
               <Link to="/career" className={nav}>Career</Link>
+              <Link to="/resumes" className={nav}>Saved CVs</Link>
             </>
           )}
           <Button variant="ghost" size="sm" onClick={() => supabase.auth.signOut()}>Sign out</Button>

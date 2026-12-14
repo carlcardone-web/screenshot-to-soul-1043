@@ -5,6 +5,7 @@ import { generateResponse, GatewayError } from "@lovable.dev/ai-gateway";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { validateResume, type ResumeContent, type ResumeSection } from "@/lib/resume";
 import { selectResumeEntries } from "@/lib/resume-selection";
+import { citedIds, validateDraft } from "@/lib/resume-edit";
 import { careerEvidence, type CareerDraft } from "@/lib/career-fields";
 import { separateCareerLocation } from "@/lib/career-location";
 import { jobPostingFromHtml } from "@/lib/job-posting";
@@ -489,4 +490,69 @@ export const generateCoverLetter = createServerFn({ method: "POST" })
       .select().single();
     if (error) throw new Error(error.message);
     return saved;
+  });
+
+// ---------- Resume drafts (edited versions keep their sources) ----------
+export const saveResumeDraft = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: { parentId: string; content: ResumeContent }) => {
+    if (typeof d?.parentId !== "string" || !d.content || !Array.isArray(d.content.sections)) throw new Error("Invalid draft.");
+    return d;
+  })
+  .handler(async ({ data, context }) => {
+    const { supabase, userId } = context;
+    const [{ data: parent }, { data: owned }] = await Promise.all([
+      supabase.from("resumes").select("*").eq("id", data.parentId).single(),
+      supabase.from("career_entries").select("id, type"),
+    ]);
+    if (!parent) throw new Error("Resume version not found.");
+    const { data: last } = await supabase.from("resumes").select("version").eq("job_id", parent.job_id).order("version", { ascending: false }).limit(1);
+    const checked = validateDraft(data.content, parent.content_json as unknown as ResumeContent, (owned ?? []).map((e) => e.id));
+    const content: ResumeContent = { ...checked, sections: placeBullets(checked.sections, owned ?? []) };
+    const { data: saved, error } = await supabase
+      .from("resumes")
+      .insert({ user_id: userId, job_id: parent.job_id, version: (last?.[0]?.version ?? 0) + 1, content_json: content as never, parent_id: parent.id, edited: true, template: parent.template })
+      .select().single();
+    if (error) throw new Error(error.message);
+    return saved;
+  });
+
+export const suggestResumeEdits = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: { resumeId: string; lines: { key: string; text: string; source_entry_ids: string[] }[] }) => {
+    if (typeof d?.resumeId !== "string" || !Array.isArray(d.lines) || d.lines.length === 0 || d.lines.length > 60) throw new Error("Choose lines to improve.");
+    return d;
+  })
+  .handler(async ({ data, context }) => {
+    const { supabase } = context;
+    const { data: resume } = await supabase.from("resumes").select("*").eq("id", data.resumeId).single();
+    if (!resume) throw new Error("Resume version not found.");
+    const cited = new Set(citedIds(resume.content_json as unknown as ResumeContent));
+    const lines = data.lines.filter((l) => typeof l.key === "string" && typeof l.text === "string" && Array.isArray(l.source_entry_ids) && l.source_entry_ids.length > 0 && l.source_entry_ids.every((id) => cited.has(id)));
+    if (!lines.length) throw new Error("Those lines can't be improved.");
+    const ids = [...new Set(lines.flatMap((l) => l.source_entry_ids))];
+    const [{ data: job }, { data: entries }, { data: fit }] = await Promise.all([
+      supabase.from("jobs").select("title, company, must_haves, nice_to_haves, requirements, skills").eq("id", resume.job_id).single(),
+      supabase.from("career_entries").select("*").in("id", ids),
+      supabase.from("fit_analyses").select("content_json").eq("job_id", resume.job_id).maybeSingle(),
+    ]);
+    const fitContent = fit?.content_json as unknown as FitContent | undefined;
+    const raw = await askJson<{ suggestions: { key: string; text: string; why: string }[] }>(
+      [
+        "You polish resume lines for a specific job. Rewrite each line to be sharper and closer to the job's language.",
+        "Hard rules: use ONLY facts in that line's cited career entries. Never add numbers, tools, employers, titles or dates that are not in them.",
+        "Prioritise requirements the fit analysis marks demonstrated or transferable, and must-haves. Never claim anything the fit analysis marks not_found.",
+        "Keep the same key. If a line is already strong, omit it. 'why' is one short sentence naming the requirement it now targets.",
+      ].join("\n"),
+      JSON.stringify({
+        job,
+        fit: fitContent ? { requirements: fitContent.requirements.map((r) => ({ requirement: r.requirement, kind: r.kind, status: r.status })), angles: fitContent.angles.map((a) => a.text) } : null,
+        entries: (entries ?? []).map(careerEvidence),
+        lines,
+      }),
+      "resume_suggestions",
+      { type: "object", additionalProperties: false, required: ["suggestions"], properties: { suggestions: { type: "array", items: { type: "object", additionalProperties: false, required: ["key", "text", "why"], properties: { key: str, text: str, why: str } } } } },
+    );
+    const keys = new Set(lines.map((l) => l.key));
+    return { suggestions: (raw.suggestions ?? []).filter((s) => keys.has(s.key) && s.text?.trim()).map((s) => ({ key: s.key, text: s.text.trim(), why: s.why?.trim() ?? "" })), usedFit: Boolean(fitContent) };
   });

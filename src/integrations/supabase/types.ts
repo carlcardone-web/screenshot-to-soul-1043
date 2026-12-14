@@ -425,12 +425,40 @@ export type Database = {
         }
         Relationships: []
       }
+      resume_folders: {
+        Row: {
+          created_at: string
+          id: string
+          name: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          name: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          name?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       resumes: {
         Row: {
           content_json: NonNullable<Json>
           created_at: string
+          edited: boolean
+          folder_id: string | null
           id: string
           job_id: string
+          label: string | null
+          parent_id: string | null
+          saved_at: string | null
+          template: string | null
           user_id: string
           version: number
         }
@@ -438,25 +466,51 @@ export type Database = {
         Insert: {
           content_json: NonNullable<Json>
           created_at?: string
+          edited?: boolean
+          folder_id?: string | null
           id?: string
           job_id: string
+          label?: string | null
+          parent_id?: string | null
+          saved_at?: string | null
+          template?: string | null
           user_id: string
           version?: number
         }
         Update: {
           content_json?: NonNullable<Json>
           created_at?: string
+          edited?: boolean
+          folder_id?: string | null
           id?: string
           job_id?: string
+          label?: string | null
+          parent_id?: string | null
+          saved_at?: string | null
+          template?: string | null
           user_id?: string
           version?: number
         }
         Relationships: [
           {
+            foreignKeyName: "resumes_folder_id_fkey"
+            columns: ["folder_id"]
+            isOneToOne: false
+            referencedRelation: "resume_folders"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "resumes_job_id_fkey"
             columns: ["job_id"]
             isOneToOne: false
             referencedRelation: "jobs"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "resumes_parent_id_fkey"
+            columns: ["parent_id"]
+            isOneToOne: false
+            referencedRelation: "resumes"
             referencedColumns: ["id"]
           },
         ]

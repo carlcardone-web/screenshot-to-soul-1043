@@ -22,3 +22,7 @@
 - [x] Structured posting breakdown, smarter link/paste reading, re-read for old jobs.
 - [x] Split job page into Job details, Resume, Cover letter and Notes tabs.
 - [ ] Cover letter generation (next step).
+# Resume drafts & library
+- [x] Click a resume line/section title to open one panel: edit text, rename section, Improve with AI (fit-based), edit source entry (update or save as new).
+- [x] Edits save as new draft versions with a version picker; sources stay intact.
+- [x] Saved CVs page with user folders, edit, PDF/DOCX download.

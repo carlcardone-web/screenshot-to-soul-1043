@@ -1,12 +1,16 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useMemo, useState } from "react";
-import { ArrowLeft, FileDown, Loader2, Sparkles, Trash2, ListFilter } from "lucide-react";
+import { ArrowLeft, BookmarkPlus, FileDown, Loader2, Pencil, Sparkles, Trash2, ListFilter } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import type { Database } from "@/integrations/supabase/types";
 import { useAuth } from "@/lib/auth";
-import { generateCoverLetter, generateResume } from "@/lib/ai.functions";
+import { generateCoverLetter, generateResume, saveResumeDraft } from "@/lib/ai.functions";
+import { keyBullets } from "@/lib/resume-edit";
+import { ResumeLineEditor, type LineTarget } from "@/components/resume-line-editor";
+import { Input } from "@/components/ui/input";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { CoverLetterPanel } from "@/components/cover-letter-panel";
 import type { ResumeBullet, ResumeContent } from "@/lib/resume";
 import { exportDocx, exportPdf } from "@/lib/export";
@@ -35,7 +39,10 @@ export const Route = createFileRoute("/_app/jobs/$id")({
       { name: "twitter:card", content: "summary" },
     ],
   }),
-  validateSearch: (search: Record<string, unknown>): { tab?: string } => (typeof search["tab"] === "string" ? { tab: search["tab"] } : {}),
+  validateSearch: (search: Record<string, unknown>): { tab?: string; v?: string } => ({
+    ...(typeof search["tab"] === "string" ? { tab: search["tab"] } : {}),
+    ...(typeof search["v"] === "string" ? { v: search["v"] } : {}),
+  }),
   component: JobDetail,
 });
 
@@ -48,7 +55,7 @@ type Letter = Database["public"]["Tables"]["cover_letters"]["Row"];
 
 function JobDetail() {
   const { id } = Route.useParams();
-  const { tab: rawTab } = Route.useSearch();
+  const { tab: rawTab, v: versionParam } = Route.useSearch();
   const tab = (TABS as readonly string[]).includes(rawTab ?? "") ? rawTab! : "details";
   const { user } = useAuth();
   const navigate = useNavigate();
@@ -56,6 +63,10 @@ function JobDetail() {
   const [job, setJob] = useState<Job | null>(null);
   const [entries, setEntries] = useState<Entry[]>([]);
   const [resume, setResume] = useState<Resume | null>(null);
+  const [versions, setVersions] = useState<Resume[]>([]);
+  const [lineTarget, setLineTarget] = useState<LineTarget | null>(null);
+  const [libraryName, setLibraryName] = useState("");
+  const saveDraft = useServerFn(saveResumeDraft);
   const [busy, setBusy] = useState(false);
   const writeLetter = useServerFn(generateCoverLetter);
   const [letter, setLetter] = useState<Letter | null>(null);
@@ -97,21 +108,25 @@ function JobDetail() {
     Promise.all([
       supabase.from("jobs").select("*").eq("id", id).maybeSingle(),
       supabase.from("career_entries").select("*"),
-      supabase.from("resumes").select("*").eq("job_id", id).order("version", { ascending: false }).limit(1),
+      supabase.from("resumes").select("*").eq("job_id", id).order("version", { ascending: false }),
       supabase.from("cover_letters").select("*").eq("job_id", id).order("version", { ascending: false }).limit(1),
     ]).then(([j, e, r, c]) => {
       setLetter(c.data?.[0] ?? null);
       setJob(j.data);
       setEntries(e.data ?? []);
-      setResume(r.data?.[0] ?? null);
+      const all = r.data ?? [];
+      setVersions(all);
+      setResume(all.find((x) => x.id === versionParam) ?? all[0] ?? null);
     });
   }, [id]);
 
   const byId = useMemo(() => new Map(entries.map((e) => [e.id, e])), [entries]);
+  const reloadEntries = async () => { const { data } = await supabase.from("career_entries").select("*"); setEntries(data ?? []); };
+  const pushVersion = (r: Resume) => { setVersions((v) => [r, ...v.filter((x) => x.id !== r.id)]); setResume(r); };
 
   if (!job) return <Loader2 className="mx-auto mt-24 animate-spin text-muted-foreground" />;
 
-  const savedContent = resume?.content_json as unknown as ResumeContent | undefined;
+  const savedContent = resume ? keyBullets(resume.content_json as unknown as ResumeContent) : undefined;
   const content = savedContent ? filterResumeForEntries(savedContent, selectedIds) : undefined;
   const name = (user?.user_metadata?.["full_name"] as string | undefined) ?? (user?.email?.split("@")[0] ?? "").split(/[._-]+/).filter(Boolean).map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(" ");
   const header = { name, headline: resumeHeadline(job.title), contact: user?.email ?? null };
@@ -140,7 +155,7 @@ function JobDetail() {
     setBusy(true);
     try {
       const r = await generate({ data: { jobId: job.id, selectedEntryIds: selectedIds } });
-      setResume(r);
+      pushVersion(r);
       const removed = (r.content_json as unknown as ResumeContent).removed?.length ?? 0;
       toast.success(removed ? `Resume ready. ${removed} line(s) removed as unsupported.` : "Resume ready.");
     } catch (e) {
@@ -148,6 +163,22 @@ function JobDetail() {
     } finally {
       setBusy(false);
     }
+  };
+
+  const onSaveDraft = async (next: ResumeContent) => {
+    if (!resume) return;
+    const r = await saveDraft({ data: { parentId: resume.id, content: next } });
+    pushVersion(r);
+  };
+
+  const saveToLibrary = async () => {
+    if (!resume) return;
+    const label = libraryName.trim() || `${job.company ?? job.title} – v${resume.version}`;
+    const { data, error } = await supabase.from("resumes").update({ label, saved_at: new Date().toISOString(), template }).eq("id", resume.id).select().single();
+    if (error) return void toast.error(error.message);
+    pushVersion(data);
+    setLibraryName("");
+    toast.success("Saved to your CV library.");
   };
 
   const del = async () => {
@@ -235,10 +266,25 @@ function JobDetail() {
           <section className="mx-auto w-full min-w-0 max-w-[850px] space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h3 className="text-sm font-medium uppercase tracking-wide text-muted-foreground">
-                Resume {resume && <span className="normal-case">· v{resume.version}</span>}
+                Resume
               </h3>
+              {versions.length > 0 && resume && (
+                <Select value={resume.id} onValueChange={(v) => { const r = versions.find((x) => x.id === v); if (r) setResume(r); }}>
+                  <SelectTrigger aria-label="Resume version" className="w-auto min-w-44"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    {versions.map((r) => <SelectItem key={r.id} value={r.id}>v{r.version}{r.edited ? " · edited draft" : " · generated"}{r.label ? ` · ${r.label}` : ""}</SelectItem>)}
+                  </SelectContent>
+                </Select>
+              )}
               {content && (
                 <div className="flex gap-1">
+                  <Popover>
+                    <PopoverTrigger asChild><Button size="sm" variant="ghost"><BookmarkPlus /> {resume?.saved_at ? "Saved" : "Save to library"}</Button></PopoverTrigger>
+                    <PopoverContent className="w-72 space-y-2">
+                      <Input aria-label="CV name" value={libraryName} onChange={(e) => setLibraryName(e.target.value)} placeholder={resume?.label ?? `${job.company ?? job.title} – v${resume?.version ?? 1}`} />
+                      <Button size="sm" className="w-full" onClick={saveToLibrary}>Save to library</Button>
+                    </PopoverContent>
+                  </Popover>
                   <Button size="sm" variant="ghost" disabled={selectedIds.length === 0 || !selectionReady} onClick={() => exportPdf(content, header, job.title, template, entries).catch(() => toast.error("Couldn't export the PDF. Please try again."))}><FileDown /> PDF</Button>
                   <Button size="sm" variant="ghost" disabled={selectedIds.length === 0 || !selectionReady} onClick={() => exportDocx(content, header, job.title, template, entries).catch(() => toast.error("Couldn't export the Word document. Please try again."))}><FileDown /> DOCX</Button>
                 </div>
@@ -256,7 +302,9 @@ function JobDetail() {
               </div>
             ) : (
               <>
-                <ResumePreview content={content} header={header} entries={entries} template={template} active={busy} renderBullet={(bullet, plain) => <SourcedLine bullet={bullet} byId={byId} plain={plain ?? false} />} />
+                <ResumePreview content={content} header={header} entries={entries} template={template} active={busy} renderBullet={(bullet, plain, heading) => <SourcedLine bullet={bullet} byId={byId} plain={plain ?? false} onOpen={() => setLineTarget({ ...(bullet.key ? { key: bullet.key } : {}), heading: heading ?? "Experience" })} />} renderHeading={(label, base) => base === "Summary" ? label : <button type="button" className="group/heading inline-flex items-center gap-1 rounded text-left hover:bg-gold-soft" onClick={() => setLineTarget({ heading: base })}>{label}<Pencil className="size-3 opacity-0 group-hover/heading:opacity-60" aria-hidden /></button>} />
+                <p className="text-xs text-muted-foreground">Click any line or section title to fine-tune it. Edits save as a new draft version.</p>
+                {user && resume && savedContent && <ResumeLineEditor target={lineTarget} onClose={() => setLineTarget(null)} content={savedContent} resumeId={resume.id} byId={byId} userId={user.id} onSaveDraft={onSaveDraft} onEntrySaved={reloadEntries} />}
                 {content.removed?.length > 0 && (
                   <div className="space-y-1.5 border-t border-border pt-4">
                     {content.removed.map((r, i) => (
@@ -283,13 +331,14 @@ function JobDetail() {
   );
 }
 
-function SourcedLine({ bullet, byId, plain }: { bullet: ResumeBullet; byId: Map<string, Entry>; plain?: boolean }) {
+function SourcedLine({ bullet, byId, plain, onOpen }: { bullet: ResumeBullet; byId: Map<string, Entry>; plain?: boolean; onOpen?: () => void }) {
   const Tag = plain ? "p" : "li";
   return (
     <Tooltip>
       <TooltipTrigger asChild>
-        <Tag className={`cursor-default rounded px-1 -mx-1 text-sm hover:bg-gold-soft ${plain ? "" : "list-inside list-disc"}`}>
+        <Tag role="button" tabIndex={0} onClick={onOpen} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onOpen?.(); } }} className={`cursor-pointer rounded px-1 -mx-1 text-sm hover:bg-gold-soft ${plain ? "" : "list-inside list-disc"}`}>
           {bullet.text}
+          {bullet.edited && <span className="ml-1.5 rounded-full bg-gold-soft px-1.5 align-middle text-[10px] uppercase tracking-wide text-gold-foreground">edited</span>}
         </Tag>
       </TooltipTrigger>
       <TooltipContent side="left" className="max-w-xs space-y-1.5 border border-border bg-background p-3 text-foreground">

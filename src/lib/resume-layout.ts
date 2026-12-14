@@ -68,6 +68,7 @@ export function buildResumeLayout(content: ResumeContent, entries: ResumeSource[
       const body = source ? separateHeader(bullet, source) : publication && missingCitation.length ? { ...bullet, text: `${missingCitation.join(" · ")}. ${bullet.text}` } : bullet;
       if (body.text) group.bullets.push(body);
     }
-    return { heading: section.heading, groups };
+    const label = content.heading_labels?.[section.heading]?.trim();
+    return { heading: label || section.heading, base: section.heading, groups };
   });
 }

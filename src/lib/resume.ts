@@ -1,12 +1,14 @@
 // Shared resume types and the safeguard validator. Pure: no I/O, used on server and in tests.
 
-export type ResumeBullet = { text: string; source_entry_ids: string[] };
+export type ResumeBullet = { text: string; source_entry_ids: string[]; edited?: boolean; key?: string };
 export type ResumeSection = { heading: string; bullets: ResumeBullet[] };
 export type ResumeContent = {
   name?: string;
   headline?: string | undefined;
   summary?: ResumeBullet | null;
   sections: ResumeSection[];
+  /** Display-only renames of derived section headings, keyed by the derived heading. */
+  heading_labels?: Record<string, string>;
   removed: { text: string; reason: string }[];
 };
 
@@ -36,7 +38,7 @@ export function validateResume(
       removed.push({ text, reason: REMOVED_REASON });
       return null;
     }
-    return { text, source_entry_ids: Array.from(new Set(ids)) };
+    return { text, source_entry_ids: Array.from(new Set(ids)), ...(bullet.edited === true ? { edited: true } : {}) };
   };
 
   const summary = raw.summary ? check(raw.summary) : null;

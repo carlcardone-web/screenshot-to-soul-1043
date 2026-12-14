@@ -5,30 +5,31 @@ import { buildResumeLayout, isSideSection, RESUME_TEMPLATES, type ResumeSource, 
 
 type Section = ReturnType<typeof buildResumeLayout>[number];
 
-export function ResumePreview({ content, header, entries, template, renderBullet, active = false }: {
+export function ResumePreview({ content, header, entries, template, renderBullet, renderHeading, active = false }: {
   content: ResumeContent;
   header: ExportHeader;
   entries: ResumeSource[];
   template: ResumeTemplate;
-  renderBullet: (bullet: ResumeBullet, plain?: boolean) => ReactNode;
+  renderBullet: (bullet: ResumeBullet, plain?: boolean, heading?: string) => ReactNode;
+  renderHeading?: (label: string, base: string) => ReactNode;
   active?: boolean;
 }) {
   const sections = buildResumeLayout(content, entries);
   const renderSection = (section: Section, index: number) => (
     <section key={`${index}-${section.heading}`} className="resume-section">
-      <h4 className="resume-section-title">{section.heading}</h4>
+      <h4 className="resume-section-title">{renderHeading ? renderHeading(section.heading, section.base) : section.heading}</h4>
       {section.groups.map((group, groupIndex) => (
         <div key={group.source?.id ?? groupIndex} className={`resume-entry ${group.source ? "resume-entry-structured" : ""}`}>
           {group.source && <div className="resume-entry-heading">
             <div><h5 className="resume-role">{group.source.title}</h5>{group.source.organisation && <p className="resume-company">{group.source.organisation}</p>}</div>
             {group.period && <p className="resume-dates">{group.period}</p>}
           </div>}
-          {group.bullets.length > 0 && <ul className="resume-bullets">{group.bullets.map((bullet, i) => <Fragment key={i}>{renderBullet(bullet)}</Fragment>)}</ul>}
+          {group.bullets.length > 0 && <ul className="resume-bullets">{group.bullets.map((bullet, i) => <Fragment key={i}>{renderBullet(bullet, false, section.base)}</Fragment>)}</ul>}
         </div>
       ))}
     </section>
   );
-  const summary = content.summary && <section className="resume-section"><h4 className="resume-section-title">Summary</h4>{renderBullet(content.summary, true)}</section>;
+  const summary = content.summary && <section className="resume-section"><h4 className="resume-section-title">Summary</h4>{renderBullet(content.summary, true, "Summary")}</section>;
   const head = (
     <header className="resume-header">
       <div className="resume-name">{header.name || "Resume"}</div>

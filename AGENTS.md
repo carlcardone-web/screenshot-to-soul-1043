@@ -49,3 +49,4 @@ use the editor.
 
 - Resume section headings are derived from cited entry types via pure `src/lib/resume-sections.ts` (server after validation and in layout), so AI headings can never misplace content.
 - Cover letters use pure `src/lib/cover-letter.ts` (standard greeting/opening/cited body/motivation/closing); body paragraphs must cite selected entries or are dropped, and the greeting only names a saved job contact.
+- Resume edits never mutate a version: each edit saves a new resumes row (parent_id, edited) validated by pure `src/lib/resume-edit.ts` so lines keep their parent-cited sources; career entries change only via explicit Update/Save-as-new in the line panel.
