@@ -7,7 +7,10 @@ import { supabase } from "@/integrations/supabase/client";
 import type { Database } from "@/integrations/supabase/types";
 import { useAuth } from "@/lib/auth";
 import { generateCoverLetter, generateResume, saveResumeDraft } from "@/lib/ai.functions";
-import { keyBullets } from "@/lib/resume-edit";
+import { applyBulletEdit, applyHeaderOverrides, keyBullets, setFieldOverride, setHeaderOverride, setHeadingLabel, type EntryField, type HeaderField } from "@/lib/resume-edit";
+import { InlineEdit } from "@/components/inline-edit";
+import { suggestResumeEdits } from "@/lib/ai.functions";
+import { Info } from "lucide-react";
 import { ResumeLineEditor, type LineTarget } from "@/components/resume-line-editor";
 import { Input } from "@/components/ui/input";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -129,7 +132,8 @@ function JobDetail() {
   const savedContent = resume ? keyBullets(resume.content_json as unknown as ResumeContent) : undefined;
   const content = savedContent ? filterResumeForEntries(savedContent, selectedIds) : undefined;
   const name = (user?.user_metadata?.["full_name"] as string | undefined) ?? (user?.email?.split("@")[0] ?? "").split(/[._-]+/).filter(Boolean).map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(" ");
-  const header = { name, headline: resumeHeadline(job.title), contact: user?.email ?? null };
+  const baseHeader = { name, headline: resumeHeadline(job.title), contact: user?.email ?? null };
+  const header = applyHeaderOverrides(baseHeader, savedContent);
 
   const setStatus = async (status: Job["status"]) => {
     setJob({ ...job, status });
@@ -169,6 +173,20 @@ function JobDetail() {
     if (!resume) return;
     const r = await saveDraft({ data: { parentId: resume.id, content: next } });
     pushVersion(r);
+  };
+
+  const commitEdit = async (next: ResumeContent) => {
+    try { await onSaveDraft(next); toast.success("Saved as a new draft version."); }
+    catch (e) { toast.error(e instanceof Error ? e.message : "Couldn't save the draft."); }
+  };
+  const editField = (key: string, value: string, original: string) => {
+    if (!savedContent) return;
+    if (key === "name" || key === "headline" || key === "contact") {
+      const f = key as HeaderField;
+      return void commitEdit(setHeaderOverride(savedContent, f, value, baseHeader[f] ?? ""));
+    }
+    const [entryId, field] = key.split(".");
+    if (entryId && field) void commitEdit(setFieldOverride(savedContent, entryId, field as EntryField, value, original));
   };
 
   const saveToLibrary = async () => {
@@ -302,8 +320,12 @@ function JobDetail() {
               </div>
             ) : (
               <>
-                <ResumePreview content={content} header={header} entries={entries} template={template} active={busy} renderBullet={(bullet, plain, heading) => <SourcedLine bullet={bullet} byId={byId} plain={plain ?? false} onOpen={() => setLineTarget({ ...(bullet.key ? { key: bullet.key } : {}), heading: heading ?? "Experience" })} />} renderHeading={(label, base) => base === "Summary" ? label : <button type="button" className="group/heading inline-flex items-center gap-1 rounded text-left hover:bg-gold-soft" onClick={() => setLineTarget({ heading: base })}>{label}<Pencil className="size-3 opacity-0 group-hover/heading:opacity-60" aria-hidden /></button>} />
-                <p className="text-xs text-muted-foreground">Click any line or section title to fine-tune it. Edits save as a new draft version.</p>
+                <ResumePreview content={content} header={header} entries={entries} template={template} active={busy} editField={savedContent ? editField : undefined}
+                  renderBullet={(bullet, plain, heading) => <SourcedLine bullet={bullet} byId={byId} plain={plain ?? false} resumeId={resume?.id}
+                    onCommit={savedContent && bullet.key ? (text) => void commitEdit(applyBulletEdit(savedContent, bullet.key!, text)) : undefined}
+                    onOpen={() => setLineTarget({ ...(bullet.key ? { key: bullet.key } : {}), heading: heading ?? "Experience" })} />}
+                  renderHeading={(label, base) => base === "Summary" || !savedContent ? label : <InlineEdit value={label} label="Section title" onCommit={(next) => void commitEdit(setHeadingLabel(savedContent, base, next))} />} />
+                <p className="text-xs text-muted-foreground">Click any text on the CV — titles, roles, companies, dates or lines — to edit it in place. Use ✨ to improve a line with AI, or ⓘ for its sources. Each change saves as a new draft version.</p>
                 {user && resume && savedContent && <ResumeLineEditor target={lineTarget} onClose={() => setLineTarget(null)} content={savedContent} resumeId={resume.id} byId={byId} userId={user.id} onSaveDraft={onSaveDraft} onEntrySaved={reloadEntries} />}
                 {content.removed?.length > 0 && (
                   <div className="space-y-1.5 border-t border-border pt-4">
@@ -331,31 +353,55 @@ function JobDetail() {
   );
 }
 
-function SourcedLine({ bullet, byId, plain, onOpen }: { bullet: ResumeBullet; byId: Map<string, Entry>; plain?: boolean; onOpen?: () => void }) {
+function SourcedLine({ bullet, byId, plain, onOpen, onCommit, resumeId }: { bullet: ResumeBullet; byId: Map<string, Entry>; plain?: boolean; onOpen?: () => void; onCommit?: ((text: string) => void) | undefined; resumeId?: string | undefined }) {
   const Tag = plain ? "p" : "li";
+  const suggest = useServerFn(suggestResumeEdits);
+  const [thinking, setThinking] = useState(false);
+  const [suggestion, setSuggestion] = useState<{ text: string; why: string } | null>(null);
+  const improve = async () => {
+    if (!resumeId || !bullet.key) return;
+    setThinking(true);
+    try {
+      const res = await suggest({ data: { resumeId, lines: [{ key: bullet.key, text: bullet.text, source_entry_ids: bullet.source_entry_ids }] } });
+      const s = res.suggestions[0];
+      if (!s) toast("This line already reads well for the role.");
+      else setSuggestion({ text: s.text, why: s.why });
+    } catch (e) { toast.error(e instanceof Error ? e.message : "Couldn't get a suggestion."); }
+    finally { setThinking(false); }
+  };
   return (
-    <Tooltip>
-      <TooltipTrigger asChild>
-        <Tag role="button" tabIndex={0} onClick={onOpen} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onOpen?.(); } }} className={`cursor-pointer rounded px-1 -mx-1 text-sm hover:bg-gold-soft ${plain ? "" : "list-inside list-disc"}`}>
-          {bullet.text}
-          {bullet.edited && <span className="ml-1.5 rounded-full bg-gold-soft px-1.5 align-middle text-[10px] uppercase tracking-wide text-gold-foreground">edited</span>}
-        </Tag>
-      </TooltipTrigger>
-      <TooltipContent side="left" className="max-w-xs space-y-1.5 border border-border bg-background p-3 text-foreground">
-        <div className="text-xs uppercase tracking-wide text-muted-foreground">Source</div>
-        {bullet.source_entry_ids.map((id) => {
-          const e = byId.get(id);
-          return e ? (
-            <div key={id} className="text-xs">
-              <span className="font-medium">{e.title}</span>
-              {e.organisation && <span className="text-muted-foreground"> · {e.organisation}</span>}
-              {e.metric && <span className="text-gold-foreground"> · {e.metric}</span>}
-            </div>
-          ) : (
-            <div key={id} className="text-xs text-destructive">Entry deleted</div>
-          );
-        })}
-      </TooltipContent>
-    </Tooltip>
+    <Tag className={`group/line relative text-sm ${plain ? "" : "list-inside list-disc"}`}>
+      <InlineEdit value={bullet.text} label="Resume line" multiline onCommit={onCommit} />
+      {bullet.edited && <span className="ml-1.5 rounded-full bg-gold-soft px-1.5 align-middle text-[10px] uppercase tracking-wide text-gold-foreground">edited</span>}
+      <span className="ml-1 inline-flex gap-0.5 align-middle opacity-0 transition-opacity group-hover/line:opacity-100 group-focus-within/line:opacity-100">
+        {onCommit && <button type="button" aria-label="Improve with AI" onClick={improve} disabled={thinking} className="rounded p-0.5 text-gold-foreground hover:bg-gold-soft">{thinking ? <Loader2 className="size-3.5 animate-spin" /> : <Sparkles className="size-3.5" />}</button>}
+        <Tooltip>
+          <TooltipTrigger asChild><button type="button" aria-label="Line details and sources" onClick={onOpen} className="rounded p-0.5 text-muted-foreground hover:bg-gold-soft"><Info className="size-3.5" /></button></TooltipTrigger>
+          <TooltipContent side="left" className="max-w-xs space-y-1.5 border border-border bg-background p-3 text-foreground">
+            <div className="text-xs uppercase tracking-wide text-muted-foreground">Source</div>
+            {bullet.source_entry_ids.map((id) => {
+              const e = byId.get(id);
+              return e ? (
+                <div key={id} className="text-xs">
+                  <span className="font-medium">{e.title}</span>
+                  {e.organisation && <span className="text-muted-foreground"> · {e.organisation}</span>}
+                  {e.metric && <span className="text-gold-foreground"> · {e.metric}</span>}
+                </div>
+              ) : <div key={id} className="text-xs text-destructive">Entry deleted</div>;
+            })}
+          </TooltipContent>
+        </Tooltip>
+      </span>
+      {suggestion && (
+        <span className="mt-1.5 block rounded-lg border border-border bg-background p-2.5 not-italic">
+          <span className="block text-sm">{suggestion.text}</span>
+          {suggestion.why && <span className="mt-1 block text-xs text-muted-foreground">{suggestion.why}</span>}
+          <span className="mt-2 flex gap-1.5">
+            <Button size="sm" onClick={() => { onCommit?.(suggestion.text); setSuggestion(null); }}>Accept</Button>
+            <Button size="sm" variant="ghost" onClick={() => setSuggestion(null)}>Dismiss</Button>
+          </span>
+        </span>
+      )}
+    </Tag>
   );
 }

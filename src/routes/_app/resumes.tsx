@@ -1,3 +1,4 @@
+import { applyHeaderOverrides } from "@/lib/resume-edit";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { FileDown, FolderPlus, Folder, Loader2, Pencil, Trash2, X, Check } from "lucide-react";
@@ -84,8 +85,8 @@ function ResumesPage() {
   const download = (r: Saved, kind: "pdf" | "docx") => {
     const title = r.jobs?.title ?? "Resume";
     const template = isResumeTemplate(r.template) ? r.template : "classic";
-    const header = { name, headline: resumeHeadline(title), contact: user?.email ?? null };
     const content = r.content_json as unknown as ResumeContent;
+    const header = applyHeaderOverrides({ name, headline: resumeHeadline(title), contact: user?.email ?? null }, content);
     (kind === "pdf" ? exportPdf : exportDocx)(content, header, title, template, entries).catch(() => toast.error("Couldn't download. Please try again."));
   };
 

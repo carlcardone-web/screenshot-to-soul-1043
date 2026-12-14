@@ -49,7 +49,9 @@ function separateHeader(bullet: ResumeBullet, source: ResumeSource): ResumeBulle
 }
 
 export function buildResumeLayout(content: ResumeContent, entries: ResumeSource[]) {
+  const o = content.field_overrides ?? {};
   const byId = new Map(entries.map((entry) => [entry.id, entry]));
+  const shown = (source: ResumeSource): ResumeSource => ({ ...source, title: o[`${source.id}.title`] ?? source.title, organisation: o[`${source.id}.organisation`] ?? source.organisation });
   return placeBullets(content.sections, entries).map((section) => {
     const groups: ResumeGroup[] = [];
     for (const bullet of section.bullets) {
@@ -59,7 +61,7 @@ export function buildResumeLayout(content: ResumeContent, entries: ResumeSource[
       const source = structured.length === 1 ? structured[0] : undefined;
       let group = groups.find((item) => item.source?.id === source?.id);
       if (!group) {
-        group = { source, period: source ? resumePeriod(source) : "", bullets: [] };
+        group = { source: source && shown(source), period: source ? o[`${source.id}.period`] ?? resumePeriod(source) : "", bullets: [] };
         groups.push(group);
       }
       const publication = /publication|paper|publikation/i.test(section.heading) && sources.length === 1 && sources[0]?.type === "publication" ? sources[0] : undefined;

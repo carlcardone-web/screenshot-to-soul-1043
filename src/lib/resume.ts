@@ -9,6 +9,10 @@ export type ResumeContent = {
   sections: ResumeSection[];
   /** Display-only renames of derived section headings, keyed by the derived heading. */
   heading_labels?: Record<string, string>;
+  /** Display-only per-version overrides of entry headers, keyed `${entryId}.title|organisation|period`. Sources stay unchanged. */
+  field_overrides?: Record<string, string>;
+  /** Display-only per-version overrides of the resume header. */
+  header_overrides?: { name?: string; headline?: string; contact?: string };
   removed: { text: string; reason: string }[];
 };
 
