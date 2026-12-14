@@ -519,7 +519,7 @@ export const saveResumeDraft = createServerFn({ method: "POST" })
 
 export const suggestResumeEdits = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: { resumeId: string; lines: { key: string; text: string; source_entry_ids: string[] }[] }) => {
+  .inputValidator((d: { resumeId: string; instruction?: string; lines: { key: string; text: string; source_entry_ids: string[] }[] }) => {
     if (typeof d?.resumeId !== "string" || !Array.isArray(d.lines) || d.lines.length === 0 || d.lines.length > 60) throw new Error("Choose lines to improve.");
     return d;
   })
@@ -542,13 +542,15 @@ export const suggestResumeEdits = createServerFn({ method: "POST" })
         "You polish resume lines for a specific job. Rewrite each line to be sharper and closer to the job's language.",
         "Hard rules: use ONLY facts in that line's cited career entries. Never add numbers, tools, employers, titles or dates that are not in them.",
         "Prioritise requirements the fit analysis marks demonstrated or transferable, and must-haves. Never claim anything the fit analysis marks not_found.",
-        "Keep the same key. If a line is already strong, omit it. 'why' is one short sentence naming the requirement it now targets.",
+        "If the user gives an instruction (tone, focus, length, wording), follow it within the hard rules; then always return a rewrite.",
+        "Keep the same key. If a line is already strong and there is no instruction, omit it. 'why' is one short sentence naming the requirement it now targets.",
       ].join("\n"),
       JSON.stringify({
         job,
         fit: fitContent ? { requirements: fitContent.requirements.map((r) => ({ requirement: r.requirement, kind: r.kind, status: r.status })), angles: fitContent.angles.map((a) => a.text) } : null,
         entries: (entries ?? []).map(careerEvidence),
         lines,
+        instruction: typeof data.instruction === "string" ? data.instruction.trim().slice(0, 500) || null : null,
       }),
       "resume_suggestions",
       { type: "object", additionalProperties: false, required: ["suggestions"], properties: { suggestions: { type: "array", items: { type: "object", additionalProperties: false, required: ["key", "text", "why"], properties: { key: str, text: str, why: str } } } } },

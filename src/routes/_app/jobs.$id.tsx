@@ -358,14 +358,16 @@ function SourcedLine({ bullet, byId, plain, onOpen, onCommit, resumeId }: { bull
   const suggest = useServerFn(suggestResumeEdits);
   const [thinking, setThinking] = useState(false);
   const [suggestion, setSuggestion] = useState<{ text: string; why: string } | null>(null);
+  const [asking, setAsking] = useState(false);
+  const [instruction, setInstruction] = useState("");
   const improve = async () => {
     if (!resumeId || !bullet.key) return;
     setThinking(true);
     try {
-      const res = await suggest({ data: { resumeId, lines: [{ key: bullet.key, text: bullet.text, source_entry_ids: bullet.source_entry_ids }] } });
+      const res = await suggest({ data: { resumeId, instruction, lines: [{ key: bullet.key, text: bullet.text, source_entry_ids: bullet.source_entry_ids }] } });
       const s = res.suggestions[0];
       if (!s) toast("This line already reads well for the role.");
-      else setSuggestion({ text: s.text, why: s.why });
+      else { setSuggestion({ text: s.text, why: s.why }); setAsking(false); }
     } catch (e) { toast.error(e instanceof Error ? e.message : "Couldn't get a suggestion."); }
     finally { setThinking(false); }
   };
@@ -374,7 +376,7 @@ function SourcedLine({ bullet, byId, plain, onOpen, onCommit, resumeId }: { bull
       <InlineEdit value={bullet.text} label="Resume line" multiline onCommit={onCommit} />
       {bullet.edited && <span className="ml-1.5 rounded-full bg-gold-soft px-1.5 align-middle text-[10px] uppercase tracking-wide text-gold-foreground">edited</span>}
       <span className="ml-1 inline-flex gap-0.5 align-middle opacity-0 transition-opacity group-hover/line:opacity-100 group-focus-within/line:opacity-100">
-        {onCommit && <button type="button" aria-label="Improve with AI" onClick={improve} disabled={thinking} className="rounded p-0.5 text-gold-foreground hover:bg-gold-soft">{thinking ? <Loader2 className="size-3.5 animate-spin" /> : <Sparkles className="size-3.5" />}</button>}
+        {onCommit && <button type="button" aria-label="Improve with AI" onClick={() => setAsking((a) => !a)} className="rounded p-0.5 text-gold-foreground hover:bg-gold-soft"><Sparkles className="size-3.5" /></button>}
         <Tooltip>
           <TooltipTrigger asChild><button type="button" aria-label="Line details and sources" onClick={onOpen} className="rounded p-0.5 text-muted-foreground hover:bg-gold-soft"><Info className="size-3.5" /></button></TooltipTrigger>
           <TooltipContent side="left" className="max-w-xs space-y-1.5 border border-border bg-background p-3 text-foreground">
@@ -392,12 +394,27 @@ function SourcedLine({ bullet, byId, plain, onOpen, onCommit, resumeId }: { bull
           </TooltipContent>
         </Tooltip>
       </span>
+      {asking && !suggestion && (
+        <span className="mt-1.5 block rounded-lg border border-border bg-background p-2.5">
+          <span className="mb-1.5 flex items-center gap-1 text-xs text-muted-foreground"><Sparkles className="size-3 text-gold-foreground" /> What should change? Tone, focus, length…</span>
+          <textarea autoFocus aria-label="Instruction for AI" value={instruction} onChange={(e) => setInstruction(e.target.value)}
+            onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); void improve(); } if (e.key === "Escape") setAsking(false); }}
+            placeholder="e.g. Make it more confident and highlight client results" rows={2}
+            className="w-full resize-none rounded-lg border border-input bg-background px-2.5 py-1.5 text-sm outline-hidden focus:ring-1 focus:ring-primary/40" />
+          <span className="mt-2 flex gap-1.5">
+            <Button size="sm" onClick={improve} disabled={thinking}>{thinking ? <Loader2 className="animate-spin" /> : <Sparkles />} Suggest</Button>
+            <Button size="sm" variant="ghost" onClick={() => setAsking(false)}>Cancel</Button>
+          </span>
+          <span className="mt-1.5 block text-[11px] text-muted-foreground">Leave empty for a suggestion based on the job and your fit analysis. Only facts from your career entries are used.</span>
+        </span>
+      )}
       {suggestion && (
         <span className="mt-1.5 block rounded-lg border border-border bg-background p-2.5 not-italic">
           <span className="block text-sm">{suggestion.text}</span>
           {suggestion.why && <span className="mt-1 block text-xs text-muted-foreground">{suggestion.why}</span>}
           <span className="mt-2 flex gap-1.5">
             <Button size="sm" onClick={() => { onCommit?.(suggestion.text); setSuggestion(null); }}>Accept</Button>
+            <Button size="sm" variant="ghost" onClick={() => { setSuggestion(null); setAsking(true); }}>Try again</Button>
             <Button size="sm" variant="ghost" onClick={() => setSuggestion(null)}>Dismiss</Button>
           </span>
         </span>
