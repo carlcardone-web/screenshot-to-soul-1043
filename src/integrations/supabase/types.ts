@@ -16,20 +16,21 @@ export type Database = {
     Tables: {
       career_consultations: {
         Row: {
-          messages: Json
-          proposals: Json
+          messages: NonNullable<Json>
+          proposals: NonNullable<Json>
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
-          messages?: Json
-          proposals?: Json
+          messages?: NonNullable<Json>
+          proposals?: NonNullable<Json>
           updated_at?: string
           user_id: string
         }
         Update: {
-          messages?: Json
-          proposals?: Json
+          messages?: NonNullable<Json>
+          proposals?: NonNullable<Json>
           updated_at?: string
           user_id?: string
         }
@@ -58,6 +59,7 @@ export type Database = {
           type: Database["public"]["Enums"]["career_entry_type"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           appearance_link?: string | null
           appearance_role?: string | null
@@ -107,16 +109,17 @@ export type Database = {
       cover_letters: {
         Row: {
           contact_id: string | null
-          content_json: Json
+          content_json: NonNullable<Json>
           created_at: string
           id: string
           job_id: string
           user_id: string
           version: number
         }
+        ComputedFields: never
         Insert: {
           contact_id?: string | null
-          content_json: Json
+          content_json: NonNullable<Json>
           created_at?: string
           id?: string
           job_id: string
@@ -125,7 +128,7 @@ export type Database = {
         }
         Update: {
           contact_id?: string | null
-          content_json?: Json
+          content_json?: NonNullable<Json>
           created_at?: string
           id?: string
           job_id?: string
@@ -151,15 +154,16 @@ export type Database = {
       }
       fit_analyses: {
         Row: {
-          content_json: Json
+          content_json: NonNullable<Json>
           created_at: string
           id: string
           inputs_hash: string
           job_id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
-          content_json: Json
+          content_json: NonNullable<Json>
           created_at?: string
           id?: string
           inputs_hash: string
@@ -167,7 +171,7 @@ export type Database = {
           user_id: string
         }
         Update: {
-          content_json?: Json
+          content_json?: NonNullable<Json>
           created_at?: string
           id?: string
           inputs_hash?: string
@@ -197,6 +201,7 @@ export type Database = {
           role: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           email?: string | null
@@ -246,6 +251,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           currency?: string | null
@@ -309,6 +315,7 @@ export type Database = {
           user_id: string
           work_style: string | null
         }
+        ComputedFields: never
         Insert: {
           apply_steps?: string | null
           benefits?: string[]
@@ -389,6 +396,7 @@ export type Database = {
           user_id: string
           years_experience: number | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           current_role?: string | null
@@ -419,15 +427,16 @@ export type Database = {
       }
       resumes: {
         Row: {
-          content_json: Json
+          content_json: NonNullable<Json>
           created_at: string
           id: string
           job_id: string
           user_id: string
           version: number
         }
+        ComputedFields: never
         Insert: {
-          content_json: Json
+          content_json: NonNullable<Json>
           created_at?: string
           id?: string
           job_id: string
@@ -435,7 +444,7 @@ export type Database = {
           version?: number
         }
         Update: {
-          content_json?: Json
+          content_json?: NonNullable<Json>
           created_at?: string
           id?: string
           job_id?: string
@@ -463,6 +472,7 @@ export type Database = {
           user_id: string
           work_style: string | null
         }
+        ComputedFields: never
         Insert: {
           emphasis_themes?: string[]
           notice_period?: string | null
