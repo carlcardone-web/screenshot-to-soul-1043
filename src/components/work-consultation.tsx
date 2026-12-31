@@ -14,11 +14,13 @@ import {
   consultationMessageSchema,
   consultationProposalSchema,
   openingMessage,
+  type ConsultationEntry,
   type ConsultationMessage,
   type ConsultationProposal,
+  type ExistingEntry,
 } from "@/lib/consultation";
 import { useDictation } from "@/hooks/use-dictation";
-import { CareerEntryForm } from "@/components/career-entry-form";
+import { ConsultationProposalCard } from "@/components/consultation-proposal";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import {
@@ -82,6 +84,7 @@ function ConsultationChat({ onSaved }: { onSaved: () => void }) {
   const dismiss = useServerFn(dismissConsultation);
   const [messages, setMessages] = useState<ConsultationMessage[]>([]);
   const [proposals, setProposals] = useState<ConsultationProposal[]>([]);
+  const [entries, setEntries] = useState<ExistingEntry[] | null>(null);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(false);
   const [text, setText] = useState("");
@@ -99,10 +102,32 @@ function ConsultationChat({ onSaved }: { onSaved: () => void }) {
     useCallback((words: string) => setText((t) => [t, words].filter(Boolean).join(" ")), []),
   );
   const focus = () => requestAnimationFrame(() => input.current?.focus());
+  const loadEntries = useCallback(async () => {
+    const { data, error: failed } = await supabase.from("career_entries").select("*").order("sort_order");
+    if (!mounted.current) return;
+    if (failed) toast.error("Couldn't load your career entries. Close and reopen the consultation.");
+    else setEntries(data);
+  }, []);
+  const save = async (id: string, entry: ConsultationEntry, targetId: string | null) => {
+    setBusy(true);
+    try {
+      await approve({ data: { id, entry, target_entry_id: targetId } });
+      setProposals((all) => all.filter((item) => item.id !== id));
+      setEditing(null);
+      onSaved();
+      toast.success(targetId ? "Career entry updated." : "Added to your career entries.");
+      await loadEntries();
+      focus();
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Couldn't save this suggestion.");
+    } finally {
+      setBusy(false);
+    }
+  };
   useEffect(() => {
     mounted.current = true;
-    load()
-      .then((saved) => {
+    Promise.all([load(), loadEntries()])
+      .then(([saved]) => {
         if (mounted.current) {
           setMessages(saved.messages);
           setProposals(saved.proposals);
@@ -121,7 +146,7 @@ function ConsultationChat({ onSaved }: { onSaved: () => void }) {
       mounted.current = false;
       abort.current?.abort();
     };
-  }, [load]);
+  }, [load, loadEntries]);
 
   const send = async () => {
     if (
@@ -185,6 +210,8 @@ function ConsultationChat({ onSaved }: { onSaved: () => void }) {
             setStatus("streaming");
           } else if (event.type === "done") {
             finished = true;
+            await loadEntries();
+            if (!mounted.current) return;
             setMessages(event.messages);
             setProposals(event.proposals);
             setPartial("");
@@ -305,103 +332,26 @@ function ConsultationChat({ onSaved }: { onSaved: () => void }) {
                     <span className="text-muted-foreground">({proposals.length})</span>
                   </h3>
                   {proposals.map((p) => (
-                    <div key={p.id}>
-                      {editing === p.id ? (
-                        <>
-                          <blockquote className="mb-3 text-sm text-muted-foreground">
-                            “{p.evidence}”
-                          </blockquote>
-                          <CareerEntryForm
-                            initial={p.entry}
-                            saveLabel={p.target_entry_id ? "Update career entry" : "Add to career entries"}
-                            onCancel={() => setEditing(null)}
-                            onSave={async (entry) => {
-                              setBusy(true);
-                              try {
-                                await approve({
-                                  data: { id: p.id, entry: { ...p.entry, ...entry }, target_entry_id: p.target_entry_id },
-                                });
-                                setProposals((all) => all.filter((item) => item.id !== p.id));
-                                setEditing(null);
-                                onSaved();
-                                toast.success(p.target_entry_id ? "Career entry updated." : "Added to your career entries.");
-                                focus();
-                              } catch (e) {
-                                toast.error(
-                                  e instanceof Error ? e.message : "Couldn't save this suggestion.",
-                                );
-                              } finally {
-                                setBusy(false);
-                              }
-                            }}
-                          />
-                        </>
-                      ) : (
-                        <div className="space-y-3 rounded-xl border p-4">
-                          <div className="flex items-start justify-between gap-3">
-                            <div className="min-w-0">
-                              <p className="text-xs capitalize text-muted-foreground">
-                                {p.target_entry_id ? `Update to existing ${p.entry.type}` : p.entry.type}
-                              </p>
-                              <h4 className="break-words font-medium">{p.entry.title}</h4>
-                            </div>
-                            <Button
-                              size="icon"
-                              variant="ghost"
-                              aria-label={`Dismiss ${p.entry.title}`}
-                              disabled={generating || busy}
-                              onClick={async () => {
-                                setBusy(true);
-                                try {
-                                  const result = await dismiss({ data: { id: p.id } });
-                                  setProposals(result.proposals);
-                                } catch {
-                                  toast.error("Couldn't dismiss this suggestion.");
-                                } finally {
-                                  setBusy(false);
-                                }
-                              }}
-                            >
-                              <X />
-                            </Button>
-                          </div>
-                          <blockquote className="break-words text-sm text-muted-foreground">
-                            “{p.evidence}”
-                          </blockquote>
-                          <div className="flex flex-wrap gap-2">
-                            {p.target_entry_id && (
-                              <Button
-                                size="sm"
-                                disabled={generating || busy}
-                                onClick={async () => {
-                                  setBusy(true);
-                                  try {
-                                    await approve({ data: { id: p.id, entry: p.entry, target_entry_id: p.target_entry_id } });
-                                    setProposals((all) => all.filter((item) => item.id !== p.id));
-                                    onSaved();
-                                    toast.success("Career entry updated.");
-                                  } catch (e) {
-                                    toast.error(e instanceof Error ? e.message : "Couldn't apply this change.");
-                                  } finally {
-                                    setBusy(false);
-                                  }
-                                }}
-                              >
-                                Yes, apply change
-                              </Button>
-                            )}
-                            <Button
-                              variant="outline"
-                              size="sm"
-                              disabled={generating || busy}
-                              onClick={() => setEditing(p.id)}
-                            >
-                              {p.target_entry_id ? "Edit it myself" : "Review suggestion"}
-                            </Button>
-                          </div>
-                        </div>
-                      )}
-                    </div>
+                    <ConsultationProposalCard
+                      key={p.id}
+                      proposal={p}
+                      entries={entries}
+                      disabled={generating || busy}
+                      editing={editing === p.id}
+                      onEditing={(on) => setEditing(on ? p.id : null)}
+                      onSave={(entry, targetId) => save(p.id, entry, targetId)}
+                      onDismiss={async () => {
+                        setBusy(true);
+                        try {
+                          const result = await dismiss({ data: { id: p.id } });
+                          setProposals(result.proposals);
+                        } catch {
+                          toast.error("Couldn't dismiss this suggestion.");
+                        } finally {
+                          setBusy(false);
+                        }
+                      }}
+                    />
                   ))}
                 </section>
               )}

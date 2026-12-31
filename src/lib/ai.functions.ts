@@ -39,7 +39,7 @@ export const approveConsultation = createServerFn({ method: "POST" })
       const { data: saved, error: loadError } = await context.supabase.from("career_consultations").select("proposals, updated_at").eq("user_id", context.userId).single();
       if (loadError) throw new Error("Couldn't load this suggestion.");
       const all = z.array(consultationProposalSchema).parse(saved.proposals);
-      const proposal = all.find((p) => p.id === data.id && p.target_entry_id === data.target_entry_id);
+      const proposal = all.find((p) => p.id === data.id);
       if (!proposal) throw new Error("This suggestion was already applied or dismissed.");
       const updated = await context.supabase.from("career_entries").update(separateCareerLocation(data.entry)).eq("id", data.target_entry_id).eq("user_id", context.userId).select("id");
       if (updated.error || !updated.data?.length) throw new Error("Couldn't update that career entry.");
@@ -48,6 +48,10 @@ export const approveConsultation = createServerFn({ method: "POST" })
     }
     const { data: id, error } = await context.supabase.rpc("approve_consultation_proposal", { proposal_id: data.id, edited_entry: separateCareerLocation(data.entry) });
     if (error) throw new Error("Couldn't save this suggestion. It may already have been saved or dismissed.");
+    if (data.entry.appearance_role || data.entry.appearance_link) {
+      const extra = await context.supabase.from("career_entries").update({ appearance_role: data.entry.appearance_role, appearance_link: data.entry.appearance_link }).eq("id", id).eq("user_id", context.userId);
+      if (extra.error) throw new Error("The entry was added, but its appearance role and link weren't saved. Add them on the Career page.");
+    }
     return { id };
   });
 

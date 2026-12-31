@@ -43,11 +43,13 @@ export const consultationProposalSchema = z.object({
   evidence: z.string().min(1),
   /** When set, approving updates this existing career entry instead of adding one. */
   target_entry_id: z.string().nullable().default(null),
+  /** The coach's own wording before it was laid over the existing entry. */
+  changes: consultationEntrySchema.nullable().default(null),
 });
 export type ConsultationProposal = z.infer<typeof consultationProposalSchema>;
 export const consultationOutputSchema = z.object({
   reply: z.string().min(1),
-  proposals: z.array(consultationProposalSchema.omit({ id: true })),
+  proposals: z.array(consultationProposalSchema.omit({ id: true, changes: true })),
 });
 export const messageText = (m: ConsultationMessage) => m.parts.map((p) => p.text).join("");
 export const openingMessage: ConsultationMessage = {
@@ -61,26 +63,81 @@ export const openingMessage: ConsultationMessage = {
   ],
 };
 
-/** Only proposals with a verbatim applicant quote enter the approval tray. */
+export type ConsultationEntry = z.infer<typeof consultationEntrySchema>;
+export type ExistingEntry = z.input<typeof consultationEntrySchema> & { id: string };
+
+const normalize = (text: string) =>
+  text.toLowerCase().replace(/[‘’]/g, "'").replace(/[“”]/g, '"').replace(/\s+/g, " ").trim();
+
+/** Lay stated changes over an entry; fields the change leaves blank keep their saved value. */
+function mergeEntry(current: ExistingEntry, changes: ConsultationEntry): ConsultationEntry {
+  const base = consultationEntrySchema.parse(current);
+  const stated = Object.fromEntries(Object.entries(changes).filter(([, v]) => v !== null && v !== ""));
+  return separateCareerLocation({
+    ...base,
+    ...stated,
+    tags: [...new Set([...base.tags, ...changes.tags])],
+  });
+}
+
+/** An entry the applicant already has under the same name, so a suggestion defaults to updating it. */
+export function similarEntry(entry: ConsultationEntry, existing: ExistingEntry[]) {
+  return existing.find(
+    (e) =>
+      e.type === entry.type &&
+      normalize(e.title) === normalize(entry.title) &&
+      (!e.organisation || !entry.organisation || normalize(e.organisation) === normalize(entry.organisation)),
+  );
+}
+
+/** What gets saved once the applicant picks where a suggestion goes (null = a new entry). */
+export function entryForDestination(proposal: ConsultationProposal, current: ExistingEntry | null): ConsultationEntry {
+  if (!current) return proposal.entry;
+  const changes = proposal.changes ?? proposal.entry;
+  if (current.id === proposal.target_entry_id) return mergeEntry(current, changes);
+  // The coach did not write this for that entry: keep its identity and existing description.
+  const before = current.description?.trim();
+  const added = changes.description?.trim();
+  return mergeEntry(current, {
+    ...changes,
+    type: current.type,
+    title: current.title,
+    description: before && added && !normalize(before).includes(normalize(added)) ? `${before}\n${added}` : before || added || null,
+  });
+}
+
+/** Only proposals quoting the applicant's own words enter the approval tray. */
 export function groundedProposals(
   raw: z.input<typeof consultationOutputSchema>["proposals"],
   messages: ConsultationMessage[],
-  existing: (z.input<typeof consultationEntrySchema> & { id: string })[] = [],
+  existing: ExistingEntry[] = [],
 ): ConsultationProposal[] {
-  const quotes = messages.filter((m) => m.role === "user").map(messageText);
-  return raw
-    .filter((p) => quotes.some((text) => text.includes(p.evidence)))
-    .flatMap((p): ConsultationProposal[] => {
-      const targetId = p.target_entry_id ?? null;
-      const entry = consultationEntrySchema.parse(p.entry);
-      if (!targetId) return [{ ...p, id: crypto.randomUUID(), target_entry_id: null, entry: separateCareerLocation(entry) }];
-      const current = existing.find((e) => e.id === targetId);
-      if (!current) return []; // unknown or foreign entry ids are never edited
-      const base = consultationEntrySchema.parse(current);
-      const merged = { ...base } as Record<string, unknown>;
-      for (const [k, v] of Object.entries(entry)) if (v !== null && !(Array.isArray(v) && !v.length)) merged[k] = v;
-      return [{ ...p, id: crypto.randomUUID(), target_entry_id: targetId, entry: separateCareerLocation(merged as typeof entry) }];
-    });
+  const quotes = messages.filter((m) => m.role === "user").map((m) => normalize(messageText(m)));
+  return raw.flatMap((p): ConsultationProposal[] => {
+    const evidence = normalize(p.evidence);
+    if (!evidence || !quotes.some((text) => text.includes(evidence))) return [];
+    const targetId = p.target_entry_id ?? null;
+    const changes = consultationEntrySchema.parse(p.entry);
+    const current = existing.find((e) => e.id === targetId);
+    if (targetId && !current) return []; // unknown or foreign entry ids are never edited
+    return [
+      {
+        id: crypto.randomUUID(),
+        evidence: p.evidence,
+        target_entry_id: targetId,
+        changes,
+        entry: current ? mergeEntry(current, changes) : separateCareerLocation(changes),
+      },
+    ];
+  });
+}
+
+/** A revised suggestion replaces the pending one for the same entry instead of stacking up. */
+export function mergePending(pending: ConsultationProposal[], fresh: ConsultationProposal[]): ConsultationProposal[] {
+  const key = (p: ConsultationProposal) =>
+    p.target_entry_id ?? [p.entry.type, normalize(p.entry.title), normalize(p.entry.organisation ?? "")].join("|");
+  const replaced = new Set(fresh.map(key));
+  return [...pending.filter((p) => !replaced.has(key(p))), ...fresh];
 }
 
 /** Render the first JSON string while it streams, without exposing the JSON. */

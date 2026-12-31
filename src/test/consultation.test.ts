@@ -2,6 +2,9 @@ import { describe, it, expect } from "vitest";
 import {
   groundedProposals,
   streamedReply,
+  entryForDestination,
+  mergePending,
+  similarEntry,
   consultationEntrySchema,
   type ConsultationMessage,
 } from "@/lib/consultation";
@@ -80,5 +83,29 @@ describe("Consultation safeguards", () => {
     expect(out[0]!.entry.period_start).toBe("2019");
     expect(out[0]!.entry.organisation).toBe("Acme");
     expect(out[0]!.entry.description).toBe("Used HubSpot for sales outreach");
+  });
+  it("lets the applicant send a suggestion to a similar entry without losing what is saved there", () => {
+    const messages: ConsultationMessage[] = [
+      { id: "1", role: "user", parts: [{ type: "text", text: "I also built  reports in HubSpot" }] },
+    ];
+    const existing = [{ ...entry, id: "mine" }, { ...entry, id: "other", title: "Salesforce", description: "Kept pipeline clean" }];
+    const [p] = groundedProposals(
+      [{ entry: { ...entry, title: "hubspot", description: "Built reports" }, evidence: "I also built reports in HubSpot" }],
+      messages,
+      existing,
+    );
+    expect(similarEntry(p!.entry, existing)?.id).toBe("mine");
+    expect(entryForDestination(p!, null).description).toBe("Built reports");
+    const other = entryForDestination(p!, existing[1]!);
+    expect(other.title).toBe("Salesforce");
+    expect(other.description).toBe("Kept pipeline clean\nBuilt reports");
+  });
+  it("replaces a pending suggestion for the same entry when it is revised", () => {
+    const make = (id: string, target: string | null, title = "HubSpot") => ({
+      id, evidence: "x", target_entry_id: target, changes: null, entry: { ...entry, title },
+    });
+    expect(
+      mergePending([make("a", "mine"), make("b", null, "Lovable")], [make("c", "mine")]).map((p) => p.id),
+    ).toEqual(["b", "c"]);
   });
 });

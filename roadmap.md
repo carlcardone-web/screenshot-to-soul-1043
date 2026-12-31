@@ -3,6 +3,8 @@
 - [x] Offer editable, fact-grounded proposals without automatically changing career entries.
 - [x] Verify signed-in consultation, persistence, edited approval and laptop/mobile layouts.
 
+- [x] Let the consultation update existing entries: compare changes, then update, edit first, choose another entry or create a new one.
+
 # Resume templates
 - [x] Add dedicated city/country fields and separate clear existing location metadata.
 - [x] Keep CV imports and saved entry edits location-aware; test and verify the signed-in flow.
